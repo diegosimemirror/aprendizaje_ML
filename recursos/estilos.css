@@ -253,7 +253,8 @@ table.simbolos td:first-child { white-space: nowrap; text-align: center; width: 
 .lab__control label { color: var(--tinta-suave); }
 .lab__control output { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.2em; }
 .lab input[type="range"] { accent-color: var(--acento); width: min(220px, 52vw); }
-.lab__lectura { margin-top: 12px; padding: 10px 12px; background: var(--papel); border-radius: 8px; font-variant-numeric: tabular-nums; line-height: 1.7; overflow-x: auto; overflow-y: hidden; }
+/* Sin números tabulares: en Schibsted Grotesk también ensanchan la coma, el punto y los dos puntos («85 , 1 %»). */
+.lab__lectura { margin-top: 12px; padding: 10px 12px; background: var(--papel); border-radius: 8px; line-height: 1.7; overflow-x: auto; overflow-y: hidden; }
 .lab__lectura b { font-weight: 700; }
 /* Laboratorio ancho: sale de la columna de texto en pantallas grandes (gráficos lado a lado). */
 .lab--ancho { --ancho-lab: min(62rem, calc(100vw - 2 * var(--margen))); width: var(--ancho-lab); margin-left: calc(50% - var(--ancho-lab) / 2); }

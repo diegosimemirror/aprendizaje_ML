@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aprender sin memorizar · Lección 3</title>
+<meta name="description" content="Lección interactiva de la clase ML2 «Aprendizaje estadístico»: error de entrenamiento y de prueba, sobreajuste, sesgo y varianza, validación cruzada, bootstrap y regresiones Ridge y Lasso, del problema a la fórmula.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3 Q8 16 15 3' fill='none' stroke='%234338ca' stroke-width='2.2'/%3E%3Ccircle cx='11' cy='8.6' r='2' fill='%23d97706'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="recursos/estilos.css">
+<script>try{var t=localStorage.getItem('aprendizaje-ml-tema');if(t)document.documentElement.setAttribute('data-tema',t);}catch(e){}</script>
+<!-- Herramientas compartidas y laboratorios de esta lección. Los datos se simulan en el navegador. -->
+<script defer src="recursos/comun.js"></script>
+<script defer src="recursos/leccion-03.js"></script>
+</head>
+<body data-leccion="leccion-03">
+
+<!-- ============================================================
+     PROCESO 1: Barra superior
+     Insumo:    partes de la lección
+     Resultado: índice fijo, contador de retos, tema y avance de lectura
+     ============================================================ -->
+<header class="barra">
+  <div class="barra__fila">
+    <a class="barra__curso" href="index.html">Aprendizaje de ML</a>
+    <nav class="barra__partes" aria-label="Partes de la lección">
+      <a href="#p0">Inicio</a>
+      <a href="#p1">1 · Marco</a>
+      <a href="#p2">2 · Probar</a>
+      <a href="#p3">3 · Sesgo y varianza</a>
+      <a href="#p4">4 · Validar</a>
+      <a href="#p5">5 · Bootstrap</a>
+      <a href="#p6">6 · Ridge y Lasso</a>
+      <a href="#p7">7 · Aplicaciones</a>
+      <a href="#cierre">Cierre</a>
+      <a href="#ficha">Ficha</a>
+      <a href="#creditos">Créditos</a>
+    </nav>
+    <span class="barra__retos" id="contador-retos" title="Retos resueltos">0 retos</span>
+    <button class="barra__tema" id="boton-tema" type="button" aria-label="Cambiar entre modo claro y oscuro">◐</button>
+  </div>
+  <div class="barra__avance" id="avance"></div>
+</header>
+
+<main>
+
+<!-- ============================================================
+     PROCESO 2: Portada y parte 0
+     Insumo:    dos curvas ajustadas a los mismos 30 casos (laboratorio 2, grados 3 y 12)
+     Resultado: el problema de la lección y el mapa de las siete partes
+     ============================================================ -->
+<section class="contenedor" id="p0">
+  <div class="portada">
+    <p class="portada__etiqueta">Lección 3 · Machine Learning para las Ciencias Sociales</p>
+    <h1>Aprender sin memorizar</h1>
+    <p class="portada__sub">Un modelo puede acertar con todos los casos que ya vio y fallar con los nuevos. Esta lección explica cómo medir el error que importa, cómo elegir la flexibilidad de un modelo y cómo impedir que memorice.</p>
+    <div class="portada__datos">
+      <span>Clase ML2: «Aprendizaje estadístico»</span>
+      <span>Prof. Pavel Coronado (PUCP · QLAB)</span>
+      <span>28 de noviembre de 2026</span>
+      <span>Lectura activa: 90 a 120 minutos</span>
+    </div>
+  </div>
+
+  <!-- Autoría visible desde el inicio: de quién es el material en que se basa la lección. -->
+  <aside class="caja caja--autoria" aria-labelledby="titulo-autoria">
+    <p class="caja__titulo" id="titulo-autoria">Autoría y fuentes</p>
+    <p>Esta lección se basa en las diapositivas <em>ML2 · Aprendizaje estadístico</em> del <strong>prof. Pavel Coronado Castellanos</strong> para el curso «Introducción a Machine Learning para Ciencias Sociales» (Diplomatura de la Facultad de Ciencias Sociales, PUCP, 2026; QLAB), y en su manual <em>Machine Learning para las Ciencias Sociales</em> (2026), capítulos 3 y 4.</p>
+    <p>Casi todos los ejemplos y las figuras de la clase vienen de James, Witten, Hastie, Tibshirani y Taylor, <em>An Introduction to Statistical Learning</em>. Otros son de Murphy; de Hastie, Tibshirani y Friedman; de Bishop y Bishop; de Nakkiran y otros; de Mullainathan y Spiess; y de Derenoncourt. Cada ejemplo lleva su autor original en la sección de créditos.</p>
+    <p>Texto, laboratorios y código: <strong>Diego Sime con Claude Code</strong>, como material de estudio. Los datos de los laboratorios 1 a 7 son simulados. Los errores son nuestros, no del profesor ni de los autores citados. <a href="#creditos">Ver todos los créditos</a>.</p>
+  </aside>
+
+  <h2 style="margin-top:1.2em">Dos modelos para los mismos 30 casos</h2>
+  <p>Ana y Beto reciben los mismos 30 casos. Cada caso tiene una variable \(x\) y un resultado \(y\). Los dos ajustan una curva para predecir \(y\) a partir de \(x\). Miden su error con el <strong>error cuadrático medio</strong>: el promedio de \((\text{real} - \text{predicho})^2\), como en la <a href="leccion-02.html#p4">lección 2</a>.</p>
+  <ul>
+    <li><strong>Ana</strong> usa una curva simple, con 4 parámetros. Su error en los 30 casos es <strong>0,44</strong>.</li>
+    <li><strong>Beto</strong> usa una curva muy flexible, con 13 parámetros. Su error en los 30 casos es <strong>0,35</strong>.</li>
+  </ul>
+
+  <aside class="caja caja--reto" data-reto="0.1">
+    <p class="caja__titulo">Reto 0.1 · Antes de empezar</p>
+    <p>Mañana llegan 1 000 casos nuevos. ¿Cuál de las dos curvas los predecirá mejor?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Ese error se midió con los mismos 30 casos que Beto usó para ajustar su curva.">La de Beto: su error es menor</button>
+      <button class="opcion" type="button" data-pista="No siempre gana el modelo simple. En la parte 2 verás un mundo donde gana una curva con 9 parámetros.">La de Ana: lo simple siempre gana</button>
+      <button class="opcion" type="button" data-correcta>No se puede saber con esos dos números</button>
+    </div>
+    <p class="respuesta">Correcto. Los dos errores se midieron con casos que cada curva ya vio. Con los 1 000 casos nuevos, el error de Ana es <strong>1,14</strong> y el de Beto es <strong>91,50</strong>. La curva de Beto pasa muy cerca de sus 30 puntos, pero se dispara entre ellos y en los bordes. No es un ejemplo inventado aparte: son los grados 3 y 12 del laboratorio 2, y podrás repetirlo.</p>
+  </aside>
+
+  <p><strong>Piensa en un simulacro de examen.</strong> Un estudiante prepara un examen con 30 preguntas de simulacro. Si memoriza las 30 respuestas, saca 20 en el simulacro. Pero el examen real trae preguntas nuevas. Solo le irá bien si aprendió el método, no las respuestas.</p>
+  <p>Un modelo tiene el mismo problema. Su simulacro son los datos con los que se ajustó. Su examen real son los casos que todavía no ha visto. En tu proyecto del SIS pasa igual: ajustarás el modelo con trimestres pasados, pero lo usarás con el trimestre siguiente.</p>
+  <p>Esta lección responde tres preguntas: ¿cómo mido el error en casos nuevos si solo tengo una muestra?, ¿cómo elijo cuánta flexibilidad darle al modelo? y ¿cómo le impido memorizar? El recorrido tiene siete partes:</p>
+  <nav class="mapa" aria-label="Mapa de la lección">
+    <a href="#p1"><b>Parte 1</b>El marco: ¿qué aprende un modelo?</a>
+    <a href="#p2"><b>Parte 2</b>Entrenar y probar: ¿con qué casos se mide el error?</a>
+    <a href="#p3"><b>Parte 3</b>Sesgo y varianza: ¿por qué el error tiene forma de U?</a>
+    <a href="#p4"><b>Parte 4</b>Validación cruzada: ¿cómo elijo sin gastar el examen?</a>
+    <a href="#p5"><b>Parte 5</b>Bootstrap: ¿cuánto cambiaría mi número con otra muestra?</a>
+    <a href="#p6"><b>Parte 6</b>Ridge y Lasso: ¿cómo impido que memorice?</a>
+    <a href="#p7"><b>Parte 7</b>Aplicaciones: ¿para qué lo usan las ciencias sociales?</a>
+  </nav>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 0 · Inicio">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>El error que importa es el de los casos nuevos, no el de los casos con los que se ajustó el modelo.</li>
+      <li>Un error bajo en la muestra puede ser memoria y no aprendizaje: 0,35 en la muestra y 91,50 en casos nuevos.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Diapositivas ML2, «Aprendizaje estadístico» (28-11-2026): cinco secciones y 50 diapositivas. Esta lección cita cada diapositiva con el número que aparece abajo a la derecha (por ejemplo, «diap. 14» es 14/50). El sílabo reparte estos temas entre las clases del 28 y del 29 de noviembre y la del 5 de diciembre.</p>
+  </aside>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 3: Parte 1. El marco del aprendizaje estadístico
+     Insumo:    Y = f(X) + ε y los ejemplos de aprendizaje supervisado y no supervisado de la clase
+     Resultado: qué estima un modelo, la diferencia entre tener o no la respuesta, y un laboratorio de K-medias
+     ============================================================ -->
+<section class="parte" id="p1">
+<div class="contenedor">
+  <p class="parte__num">Parte 1</p>
+  <h2>El marco: qué aprende un modelo</h2>
+  <p class="parte__pregunta">¿Qué es exactamente lo que el modelo busca en los datos?</p>
+
+  <p>El SIS registra, de cada asegurado con diabetes, su edad, sus atenciones del año y sus otras enfermedades. También registra si se hospitalizó. Llama \(X\) a lo que sabes antes: las <strong>variables</strong> (en inglés, <em>inputs</em> o <em>features</em>). Llama \(Y\) a lo que quieres predecir: el <strong>resultado</strong> (<em>output</em> o <em>response</em>).</p>
+  <p>El aprendizaje estadístico supone que el resultado tiene dos partes: una que depende de las variables y otra que no.</p>
+  <div class="formula-grande">\[ Y = f(X) + \epsilon \]</div>
+  <p><strong>Piensa en una radio.</strong> \(f(X)\) es la melodía: la parte del resultado que las variables explican. \(\epsilon\) es la estática: todo lo demás, lo que ninguna variable registrada explica. Ningún modelo puede predecir la estática. El trabajo del modelo es estimar la melodía con datos. A esa estimación se le pone un sombrero: \(\hat f\).</p>
+  <p><strong>Con números.</strong> En el mundo simulado del laboratorio 2, la melodía en \(x = 30\) vale \(f(30) = 9{,}88\). Un caso con \(x = 30\) puede dar, por ejemplo, \(y = 10{,}60\): su estática fue \(\epsilon = 0{,}72\). Otro caso con el mismo \(x\) dará otro valor, porque su estática será otra.</p>
+  <p>Ya conoces esta \(f\). En la <a href="leccion-01.html#p3">lección 1</a> (sección 3.5) se llamó <strong>esperanza condicional</strong>: \(f(x) = E[Y \mid X = x]\), el promedio de \(Y\) entre los casos que tienen ese \(x\). Allí la calculaste con una tabla. Aquí el modelo la estima con una curva.</p>
+  <p>\(\hat f\) puede ser una recta, un árbol de decisión o una red neuronal. Si tiene una forma fija con pocos parámetros, como la recta, el modelo es <strong>paramétrico</strong>. Si no fija la forma de antemano, es <strong>no paramétrico</strong>.</p>
+
+  <h3>Con respuesta o sin respuesta</h3>
+  <p>La primera pregunta de cualquier proyecto es: <strong>¿tengo la respuesta correcta de casos pasados?</strong> La respuesta divide el aprendizaje estadístico en dos tipos.</p>
+  <div class="duo">
+    <div>
+      <h4>Sí la tengo: aprendizaje supervisado</h4>
+      <p>Es como estudiar con solucionario: cada ejercicio trae su respuesta. En inglés, <em>supervised learning</em>.</p>
+      <ul>
+        <li>Detectar el tema de un informe de evaluación, con informes ya etiquetados.</li>
+        <li>Predecir decisiones de jueces, con sus decisiones pasadas.</li>
+        <li>Decidir si un lunar es un melanoma, con fotos ya diagnosticadas.</li>
+        <li>Reconocer números escritos a mano o tipos de flor.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>No la tengo: aprendizaje no supervisado</h4>
+      <p>Es como ordenar una caja de fotos sin nombres: nadie te dice qué grupos hay. Los descubres por parecido. En inglés, <em>unsupervised learning</em>.</p>
+      <ul>
+        <li>Agrupar personas por peso y altura.</li>
+        <li>Encontrar los rasgos comunes de muchos rostros.</li>
+        <li>Dibujar miles de dígitos en un mapa donde los parecidos quedan cerca.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p>El laboratorio usa el ejemplo de la clase: personas con su peso y su altura. Primero, sin etiquetas. El algoritmo se llama <strong>K-medias</strong> (<em>K-means</em>). Repite dos pasos: asigna cada persona al centro más cercano y luego mueve cada centro al promedio de su grupo.</p>
+  <p><strong>¿Por qué repite los dos pasos?</strong> Porque cada paso desordena lo que el otro arregló. Cuando asignas las personas, los centros dejan de estar en el medio de su grupo. Cuando mueves los centros, algunas personas quedan más cerca de otro centro. El algoritmo repite hasta que nada cambia.</p>
+
+  <figure class="lab" id="demo-grupos">
+    <p class="lab__titulo">Laboratorio 1 · Con etiquetas o sin etiquetas</p>
+    <p class="lab__guia">120 personas simuladas. Sin etiquetas: elige K y pulsa «Un paso» varias veces. Con etiquetas: el modelo aprende una frontera; haz clic en el gráfico para poner una persona nueva.</p>
+    <div class="lab__controles" role="group" aria-label="Tipo de aprendizaje" style="margin-top:0">
+      <button class="boton boton--hueco" type="button" data-modo="sin" aria-pressed="true">Sin etiquetas: agrupar</button>
+      <button class="boton boton--hueco" type="button" data-modo="con" aria-pressed="false">Con etiquetas: clasificar</button>
+    </div>
+    <canvas id="grupos-lienzo" aria-label="Peso y altura de 120 personas, con los grupos del algoritmo o con sus etiquetas" style="margin-top:10px"></canvas>
+    <div class="leyenda" id="grupos-leyenda"></div>
+    <div class="lab__controles" id="grupos-zona-k">
+      <span class="suave">K =</span>
+      <button class="boton boton--hueco" type="button" data-k="2" aria-pressed="true">2</button>
+      <button class="boton boton--hueco" type="button" data-k="3" aria-pressed="false">3</button>
+      <button class="boton boton--hueco" type="button" data-k="4" aria-pressed="false">4</button>
+      <button class="boton" type="button" id="grupos-paso">Un paso</button>
+      <button class="boton boton--hueco" type="button" id="grupos-todo">Hasta que no cambie</button>
+      <button class="boton boton--hueco" type="button" id="grupos-reiniciar">Otros centros</button>
+    </div>
+    <p class="lab__lectura" id="grupos-lectura" aria-live="polite"></p>
+    <p class="nota-pie" style="margin-top:8px">Datos simulados para el ejemplo. El peso y la altura se estandarizan antes de medir distancias, para que los dos pesen lo mismo.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="1.1" id="reto-tipos">
+    <p class="caja__titulo">Reto 1.1 · Clasifica cada tarea</p>
+    <ol class="clasifica">
+      <li>Predecir qué asegurados se hospitalizarán, con los registros de trimestres pasados.
+        <div class="opciones"><button class="opcion" type="button" data-correcta>Supervisado</button><button class="opcion" type="button" data-pista="Los trimestres pasados ya traen la respuesta: quién se hospitalizó.">No supervisado</button></div>
+        <p class="respuesta">Supervisado: conoces el resultado de los casos pasados.</p></li>
+      <li>Descubrir qué tipos de distritos existen según sus cuentas del SIAF, sin una lista previa de tipos.
+        <div class="opciones"><button class="opcion" type="button" data-pista="Nadie te dio los tipos. No hay una respuesta contra la cual comparar.">Supervisado</button><button class="opcion" type="button" data-correcta>No supervisado</button></div>
+        <p class="respuesta">No supervisado: buscas grupos que nadie definió.</p></li>
+      <li>Detectar el tema de un informe de evaluación, con informes que ya tienen su tema anotado.
+        <div class="opciones"><button class="opcion" type="button" data-correcta>Supervisado</button><button class="opcion" type="button" data-pista="Los informes anteriores ya tienen etiqueta: es el solucionario.">No supervisado</button></div>
+        <p class="respuesta">Supervisado: es el primer ejemplo de la clase (diap. 2).</p></li>
+      <li>Agrupar personas por su peso y su altura.
+        <div class="opciones"><button class="opcion" type="button" data-pista="Solo hay peso y altura. No hay una columna con la respuesta.">Supervisado</button><button class="opcion" type="button" data-correcta>No supervisado</button></div>
+        <p class="respuesta">No supervisado: es el laboratorio 1 sin etiquetas (diap. 8).</p></li>
+      <li>Decidir si la foto de un lunar muestra un melanoma, con miles de fotos ya diagnosticadas.
+        <div class="opciones"><button class="opcion" type="button" data-correcta>Supervisado</button><button class="opcion" type="button" data-pista="Cada foto de entrenamiento trae su diagnóstico.">No supervisado</button></div>
+        <p class="respuesta">Supervisado: el diagnóstico es la etiqueta (diap. 6).</p></li>
+      <li>Dibujar miles de dígitos escritos a mano como puntos de un mapa, de modo que los parecidos queden cerca.
+        <div class="opciones"><button class="opcion" type="button" data-pista="El método no usa el nombre del dígito para ubicarlo; solo el parecido entre imágenes.">Supervisado</button><button class="opcion" type="button" data-correcta>No supervisado</button></div>
+        <p class="respuesta">No supervisado: es lo que hace el método UMAP (diap. 11 a 13).</p></li>
+    </ol>
+    <p class="respuesta" id="tipos-ok">Seis de seis. La pista para el futuro: busca la columna con la respuesta. Si existe, el problema es supervisado.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="1.2">
+    <p class="caja__titulo">Reto 1.2</p>
+    <p>En el laboratorio 1, sin etiquetas, elige K = 4 y pulsa «Hasta que no cambie». ¿Qué hace el algoritmo?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="El algoritmo no conoce los grupos reales: nunca vio las etiquetas.">Avisa que solo hay 2 grupos reales</button>
+      <button class="opcion" type="button" data-correcta>Forma 4 grupos</button>
+      <button class="opcion" type="button" data-pista="Pulsa el botón y mira los colores.">Se detiene sin agrupar</button>
+    </div>
+    <p class="respuesta">Correcto. K-medias siempre forma los K grupos que le pides. El número de grupos lo decides tú; los datos no lo dicen solos. Con K = 2, sus grupos coinciden con mujeres y hombres en el 86 % de las personas. Pero el algoritmo no sabe qué significan esos grupos: el nombre lo pones tú. En el aprendizaje no supervisado no hay una respuesta correcta contra la cual medir un error.</p>
+  </aside>
+
+  <p class="util">saber si tu problema es supervisado te dice qué puedes medir. En el supervisado puedes comparar la predicción con la respuesta real: existe un error. El resto de esta lección trata de medir bien ese error. El aprendizaje no supervisado (K-medias y componentes principales) vuelve al final del curso.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 1 · El marco">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>\(Y = f(X) + \epsilon\): el resultado es una parte que las variables explican más un ruido que nadie puede predecir.</li>
+      <li>Aprender es estimar \(f\) con datos. La estimación se escribe \(\hat f\). La mejor \(f\) es la esperanza condicional \(E[Y \mid X]\) de la lección 1.</li>
+      <li><strong>Supervisado</strong>: tienes la respuesta de casos pasados y puedes medir el error. <strong>No supervisado</strong>: no la tienes; buscas grupos o patrones.</li>
+      <li>En K-medias, tú eliges K. El algoritmo siempre arma K grupos.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ Y = f(X) + \epsilon \qquad\qquad X = (X_1, X_2, \dots, X_p) \]</div>
+    <p class="lee">el resultado es igual a una función de las variables más un error.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td>\(Y\)</td><td>«ye»</td><td>El resultado que quieres predecir. Puede ser un número o una categoría.</td><td>Si el asegurado se hospitalizó</td></tr>
+        <tr><td>\(X\)</td><td>«equis»</td><td>Las variables que conoces antes. Son \(p\) variables.</td><td>Edad, atenciones, otras enfermedades</td></tr>
+        <tr><td>\(f\)</td><td>«efe»</td><td>La relación verdadera entre las variables y el resultado. Nadie la conoce.</td><td>\(f(30) = 9{,}88\)</td></tr>
+        <tr><td>\(\epsilon\)</td><td>«épsilon»</td><td>El error irreducible: lo que ninguna variable registrada explica. Su promedio es cero.</td><td>\(0{,}72\) en ese caso</td></tr>
+        <tr><td>\(\hat f\)</td><td>«efe sombrero»</td><td>La estimación de \(f\) que el modelo saca de los datos.</td><td>La curva ajustada</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los números del ejemplo: \(y = f(30) + \epsilon = 9{,}88 + 0{,}72 = 10{,}60\).</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML2, diap. 1 (marco general), 2 a 7 (supervisado: informes, imágenes, jueces, flores iris, dígitos, melanomas y proteínas) y 8 a 13 (no supervisado: peso y altura, rostros, rostros generados y UMAP). La diap. 1 llama a \(X\) «outputs, features»: debe decir <em>inputs</em>. También escribe \(X = (X_1, \dots, X_n)\); esta lección usa \(p\) para el número de variables y \(n\) para el número de casos, como el libro del curso. Las diap. 8 y 11 a 13 llevan la cabecera «Aprendizaje supervisado», pero sus ejemplos son no supervisados.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 4: Parte 2. Entrenamiento y prueba
+     Insumo:    30 casos de entrenamiento y 1 000 de prueba de tres mundos simulados
+     Resultado: el error de entrenamiento y el de prueba según la flexibilidad; subajuste y sobreajuste
+     ============================================================ -->
+<section class="parte" id="p2">
+<div class="contenedor">
+  <p class="parte__num">Parte 2</p>
+  <h2>Entrenar y probar: el error que importa</h2>
+  <p class="parte__pregunta">¿Con qué casos se mide si un modelo es bueno?</p>
+
+  <p>Vuelve al simulacro. Para saber si el estudiante aprendió, necesitas preguntas que no haya visto. Con un modelo es igual: antes de ajustar nada, separas una parte de los datos y no la tocas.</p>
+  <ul>
+    <li><strong>Conjunto de entrenamiento</strong> (<em>training set</em>): los casos con los que se ajusta el modelo. Es el simulacro.</li>
+    <li><strong>Conjunto de prueba</strong> (<em>test set</em>): casos que el modelo no ve durante el ajuste. Es el examen real. No se toca hasta el final.</li>
+  </ul>
+  <p>Ya lo hiciste en la lección 2 con <code>train_test_split</code>: 14 683 estudiantes para entrenar y 3 671 para probar. Cada conjunto da su propio error cuadrático medio (MSE, por <em>mean squared error</em>): el <strong>error de entrenamiento</strong> y el <strong>error de prueba</strong>. Al error de prueba también se le llama <strong>error de generalización</strong>.</p>
+  <p><strong>¿Qué decide si un modelo memoriza?</strong> Su <strong>flexibilidad</strong>: cuánto puede doblarse la curva para acercarse a los puntos. En el laboratorio, la flexibilidad es el grado de un polinomio. El grado 1 es una recta, con 2 parámetros. El grado 3 puede doblarse dos veces, con 4 parámetros. El grado 12 puede doblarse once veces, con 13 parámetros.</p>
+
+  <figure class="lab lab--ancho" id="demo-flex">
+    <p class="lab__titulo">Laboratorio 2 · El modelo que memoriza</p>
+    <p class="lab__guia">A la izquierda, 30 casos de entrenamiento y la curva ajustada. A la derecha, el error de cada grado: con los 30 casos de entrenamiento y con 1 000 casos de prueba. Sube el grado poco a poco.</p>
+    <div class="lab__controles" role="group" aria-label="Forma verdadera de la relación" style="margin-top:0">
+      <span class="suave">La verdad es:</span>
+      <button class="boton boton--hueco" type="button" data-mundo="suave" aria-pressed="true">Curva suave</button>
+      <button class="boton boton--hueco" type="button" data-mundo="recta" aria-pressed="false">Casi recta</button>
+      <button class="boton boton--hueco" type="button" data-mundo="ondas" aria-pressed="false">Muy ondulada</button>
+    </div>
+    <div class="lab__dos" style="margin-top:10px">
+      <canvas id="flex-datos" aria-label="Casos de entrenamiento y curva ajustada"></canvas>
+      <canvas id="flex-error" aria-label="Error de entrenamiento y de prueba según el grado"></canvas>
+    </div>
+    <div class="leyenda"><span style="--c:var(--g-serie2)">Casos de entrenamiento</span><span style="--c:var(--g-serie1)">Curva ajustada · error de entrenamiento</span><span style="--c:var(--g-serie4)">Error de prueba</span><span style="--c:var(--g-eje)">Error irreducible</span><span style="--c:var(--tinta)">La verdad (si la muestras)</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="flex-grado">Grado =</label><input type="range" id="flex-grado" min="1" max="12" step="1" value="1"><output id="flex-grado-out">1</output></div>
+      <button class="boton boton--hueco" type="button" id="flex-verdad" aria-pressed="false">Mostrar la verdad</button>
+      <button class="boton boton--hueco" type="button" id="flex-otra">Otra muestra</button>
+    </div>
+    <p class="lab__lectura" id="flex-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="2.1">
+    <p class="caja__titulo">Reto 2.1</p>
+    <p>Con «Curva suave», sube el grado de 1 a 12. ¿Qué hace el error de entrenamiento?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-correcta>Baja siempre</button>
+      <button class="opcion" type="button" data-pista="Esa es la forma del error de prueba, la curva roja. Mira la otra curva.">Baja y después sube</button>
+      <button class="opcion" type="button" data-pista="Compara el grado 1 con el grado 12 en la lectura.">No cambia</button>
+    </div>
+    <p class="respuesta">Correcto: baja de 1,45 a 0,35. Un polinomio de grado 4 puede hacer todo lo que hace uno de grado 3, y algo más. Por eso, con más parámetros, la curva nunca queda más lejos de los puntos que ya tiene.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="2.2">
+    <p class="caja__titulo">Reto 2.2</p>
+    <p>Ahora mira el error de prueba. ¿En qué grado es menor?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="La recta es demasiado rígida para esta curva: su error de prueba es 4,25.">Grado 1</button>
+      <button class="opcion" type="button" data-correcta>Grado 3</button>
+      <button class="opcion" type="button" data-pista="Es el grado con el menor error de entrenamiento, no de prueba.">Grado 12</button>
+    </div>
+    <p class="respuesta">Correcto. El error de prueba baja de 4,25 (grado 1) a 1,14 (grado 3) y después sube: 2,06 en el grado 8 y 91,50 en el grado 12. Tiene forma de U. Lo que la curva gana después del grado 3 no es melodía: es estática. Persigue el ruido de sus 30 casos, y el ruido de los casos nuevos será otro.</p>
+  </aside>
+
+  <p>Los dos lados de la U tienen nombre:</p>
+  <div class="duo">
+    <div>
+      <h4>Subajuste (<em>underfitting</em>)</h4>
+      <p>El modelo es demasiado rígido. No capta la forma de los datos. Falla en el entrenamiento y en la prueba. Ejemplo: grado 1, con errores de 1,45 y 4,25.</p>
+    </div>
+    <div>
+      <h4>Sobreajuste (<em>overfitting</em>)</h4>
+      <p>El modelo es demasiado flexible. Copia el ruido de su muestra. Acierta en el entrenamiento y falla en la prueba. Ejemplo: grado 12, con errores de 0,35 y 91,50.</p>
+    </div>
+  </div>
+  <p><strong>Dónde falla la manera ingenua.</strong> Si eligieras el modelo por su error de entrenamiento, elegirías siempre el más flexible. Aquí, el grado 12: el peor de todos con casos nuevos.</p>
+  <p><strong>El piso.</strong> La línea punteada marca 1: es la varianza de la estática, \(\operatorname{Var}(\epsilon)\). Ningún modelo baja de ese piso con casos nuevos: es el <strong>error irreducible</strong>. ¿Por qué el error de entrenamiento sí baja de 1? Porque el modelo ya vio ese ruido y lo copió.</p>
+
+  <aside class="caja caja--reto" data-reto="2.3">
+    <p class="caja__titulo">Reto 2.3</p>
+    <p>Cambia a «Casi recta» y luego a «Muy ondulada». ¿El mejor grado es el mismo en los tres mundos?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Busca en cada mundo el punto más bajo de la curva roja.">Sí: siempre es 3</button>
+      <button class="opcion" type="button" data-correcta>No: depende de la forma real de la relación</button>
+      <button class="opcion" type="button" data-pista="En «Muy ondulada», la recta tiene un error de prueba de 17,84.">No: siempre conviene el más simple</button>
+    </div>
+    <p class="respuesta">Correcto. El menor error de prueba está en el grado 2 en «Casi recta» (1,08), en el grado 3 en «Curva suave» (1,14) y en el grado 8 en «Muy ondulada» (1,77). No hay una flexibilidad buena para todo. Depende de la forma de \(f\), y \(f\) no se conoce. Por eso la flexibilidad se elige con datos: es el tema de la parte 4.</p>
+  </aside>
+
+  <aside class="caja caja--filosofia">
+    <p class="caja__titulo">Puente con la filosofía: Popper y el examen que el modelo puede reprobar</p>
+    <p>El problema de esta parte: el error de entrenamiento no puede desmentir a un modelo flexible, porque el modelo se ajustó a esos mismos datos. Popper pedía a toda teoría que se arriesgue: debe decir algo que las observaciones futuras puedan contradecir. Una teoría que solo acomoda lo ya visto no ha pasado ninguna prueba.</p>
+    <p>El conjunto de prueba convierte esa exigencia en un procedimiento: el modelo predice antes de ver las respuestas, y puede reprobar. <strong>Por qué te importa:</strong> cuando alguien te muestre un modelo con un ajuste excelente, tu primera pregunta debe ser «¿medido con qué casos?».</p>
+  </aside>
+
+  <p class="util">el error de prueba es la medida con la que machine learning compara modelos: una recta contra un árbol, o un árbol contra una red neuronal. También te dice qué esperar cuando el modelo se use de verdad. En tu proyecto del SIS: ajustar con unos trimestres y probar con uno que el modelo no vio.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 2 · Entrenar y probar">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Entrenamiento es el simulacro; prueba es el examen real. El conjunto de prueba no se toca hasta el final.</li>
+      <li>Al subir la flexibilidad, el error de entrenamiento siempre baja. El error de prueba baja y después sube: tiene forma de U.</li>
+      <li><strong>Subajuste</strong>: modelo demasiado rígido; falla en los dos conjuntos. <strong>Sobreajuste</strong>: modelo demasiado flexible; acierta en el entrenamiento y falla en la prueba.</li>
+      <li>Ningún modelo baja del error irreducible \(\operatorname{Var}(\epsilon)\) con casos nuevos.</li>
+      <li>La flexibilidad correcta depende de la forma real de \(f\). Hay que elegirla con datos.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \text{MSE}_{\text{entrenamiento}} = \frac{1}{n}\sum_{i=1}^{n}\big(y_i - \hat f(x_i)\big)^2 \qquad\quad \text{MSE}_{\text{prueba}} = \operatorname{Prom}\big(y_0 - \hat f(x_0)\big)^2 \]</div>
+    <p class="lee">el error de entrenamiento promedia los errores al cuadrado en los \(n\) casos que el modelo usó. El error de prueba hace el mismo promedio con casos \((x_0, y_0)\) que el modelo no vio.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio 2</th></tr></thead>
+      <tbody>
+        <tr><td>\((x_i, y_i)\)</td><td>«equis sub i, ye sub i»</td><td>El caso \(i\) del conjunto de entrenamiento.</td><td>Un punto ámbar</td></tr>
+        <tr><td>\(n\)</td><td>«ene»</td><td>El número de casos de entrenamiento.</td><td>30</td></tr>
+        <tr><td>\(\hat f(x_i)\)</td><td>«efe sombrero de equis sub i»</td><td>La predicción del modelo para el caso \(i\).</td><td>La altura de la curva en ese punto</td></tr>
+        <tr><td>\((x_0, y_0)\)</td><td>«equis sub cero, ye sub cero»</td><td>Un caso de prueba: el modelo no lo vio al ajustarse.</td><td>Uno de los 1 000 casos nuevos</td></tr>
+        <tr><td>\(\operatorname{Prom}\)</td><td>«promedio»</td><td>El promedio sobre todos los casos de prueba. Las diapositivas escriben <em>Ave</em>.</td><td>Sobre 1 000 casos</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los números del laboratorio: grado 3, \(0{,}44\) y \(1{,}14\); grado 12, \(0{,}35\) y \(91{,}50\).</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML2, diap. 14 (objetivo, conjuntos de entrenamiento y de prueba, MSE), 15 (pasos para estimar \(\hat f\) y error de generalización) y 16 a 18 (tres ejemplos: una relación curva, una casi lineal y una muy no lineal). En la diap. 15, a \(\text{Ave}(y_0 - \hat f(x_0))\) le falta el cuadrado: es \(\text{Ave}(y_0 - \hat f(x_0))^2\). En las figuras de la clase, la flexibilidad se mide en los «grados de libertad» de una curva suavizada; aquí, en el grado de un polinomio. La idea es la misma. Las tres funciones de este laboratorio son propias.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 5: Parte 3. Sesgo y varianza
+     Insumo:    200 muestras de entrenamiento del mismo mundo
+     Resultado: las dos fuentes del error de prueba y la razón de la forma de U
+     ============================================================ -->
+<section class="parte" id="p3">
+<div class="contenedor">
+  <p class="parte__num">Parte 3</p>
+  <h2>Sesgo y varianza: dos maneras de equivocarse</h2>
+  <p class="parte__pregunta">¿Por qué el error de prueba tiene forma de U?</p>
+
+  <p>Un centro de salud tiene dos balanzas malas. La primera marca siempre 2 kg de más: se equivoca siempre igual. La segunda marca a veces 1 kg de más y a veces 1 kg de menos: en promedio acierta, pero cada pesada es una lotería.</p>
+  <p>Son dos fallas distintas. La primera se llama <strong>sesgo</strong> (<em>bias</em>): un error que se repite en la misma dirección. La segunda se llama <strong>varianza</strong> (<em>variance</em>): resultados que cambian de una vez a otra.</p>
+  <p>Un modelo tiene las dos fallas. Para verlas hay que hacer algo imposible en la vida real: repetir el estudio con muchas muestras distintas. En una simulación sí se puede. El laboratorio saca 200 muestras de 30 casos, ajusta un modelo en cada una y dibuja 40 de esas curvas.</p>
+
+  <figure class="lab lab--ancho" id="demo-sv">
+    <p class="lab__titulo">Laboratorio 3 · Doscientas muestras, doscientos modelos</p>
+    <p class="lab__guia">A la izquierda: 40 curvas ajustadas con muestras distintas, su promedio y la verdad. Arrastra la línea roja para elegir el punto \(x_0\). A la derecha: el error de prueba esperado de cada grado, partido en sus tres piezas.</p>
+    <div class="lab__controles" role="group" aria-label="Forma verdadera de la relación" style="margin-top:0">
+      <span class="suave">La verdad es:</span>
+      <button class="boton boton--hueco" type="button" data-mundo="suave" aria-pressed="true">Curva suave</button>
+      <button class="boton boton--hueco" type="button" data-mundo="recta" aria-pressed="false">Casi recta</button>
+      <button class="boton boton--hueco" type="button" data-mundo="ondas" aria-pressed="false">Muy ondulada</button>
+    </div>
+    <div class="lab__dos" style="margin-top:10px">
+      <canvas id="sv-curvas" aria-label="Cuarenta curvas ajustadas con muestras distintas, su promedio y la verdad"></canvas>
+      <canvas id="sv-barras" aria-label="Error de prueba esperado por grado: error irreducible, sesgo al cuadrado y varianza"></canvas>
+    </div>
+    <div class="leyenda"><span style="--c:var(--g-serie2)">Una curva por muestra · varianza</span><span style="--c:var(--g-serie1)">Promedio de las 200 curvas · sesgo²</span><span style="--c:var(--tinta)">La verdad</span><span style="--c:var(--g-eje)">Error irreducible</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="sv-grado">Grado =</label><input type="range" id="sv-grado" min="1" max="8" step="1" value="1"><output id="sv-grado-out">1</output></div>
+    </div>
+    <p class="lab__lectura" id="sv-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="3.1">
+    <p class="caja__titulo">Reto 3.1</p>
+    <p>Con «Curva suave» y grado 1, mira las 40 rectas. ¿Cuál es la falla principal de este modelo?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira las rectas: casi coinciden unas con otras. Cambian poco de una muestra a otra.">Varianza: cada recta es muy distinta de las demás</button>
+      <button class="opcion" type="button" data-correcta>Sesgo: todas las rectas fallan en el mismo lugar y en la misma dirección</button>
+      <button class="opcion" type="button" data-pista="El ruido es el mismo para todos los grados: su varianza es 1.">Ruido: los datos son malos</button>
+    </div>
+    <p class="respuesta">Correcto. En \(x_0 = 30\) la verdad es 9,88 y el promedio de las 200 rectas es 7,87. Todas quedan unos 2 puntos por debajo: es la balanza que siempre marca mal en la misma dirección. Tener más datos no lo arregla: una recta no puede doblarse.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="3.2">
+    <p class="caja__titulo">Reto 3.2</p>
+    <p>Pon grado 8. Arrastra \(x_0\) desde 50 hasta 95 y mira la varianza en la lectura. ¿Qué pasa?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-correcta>Se dispara: pasa de 0,25 a más de 40</button>
+      <button class="opcion" type="button" data-pista="Mira cómo se abren las curvas ámbar al acercarte al borde.">Baja, porque el promedio acierta</button>
+      <button class="opcion" type="button" data-pista="Lee el número de la varianza en los dos puntos.">No cambia</button>
+    </div>
+    <p class="respuesta">Correcto. Con grado 8, el promedio de las curvas casi coincide con la verdad: el sesgo desapareció. Pero cada curva va por su lado, sobre todo en los bordes, donde hay pocos casos que la sujeten. Es la balanza que acierta en promedio y falla en cada pesada. Regla práctica: desconfía de un modelo flexible en las zonas con pocos datos.</p>
+  </aside>
+
+  <p><strong>La U, explicada.</strong> El error de prueba esperado es la suma de tres piezas: el sesgo al cuadrado, la varianza y el error irreducible. Cuando subes la flexibilidad, el sesgo baja y la varianza sube. Al principio el sesgo baja más rápido y el total mejora. Después la varianza crece más rápido y el total empeora.</p>
+  <div class="tabla-desliza"><table class="datos">
+    <thead><tr><th>Curva suave</th><th class="num">Sesgo²</th><th class="num">Varianza</th><th class="num">Irreducible</th><th class="num">Total</th><th>Lectura</th></tr></thead>
+    <tbody>
+      <tr><td>Grado 1</td><td class="num">2,65</td><td class="num">0,33</td><td class="num">1</td><td class="num">3,98</td><td>Rígido: domina el sesgo</td></tr>
+      <tr class="destacada"><td>Grado 3</td><td class="num">0,07</td><td class="num">0,20</td><td class="num">1</td><td class="num">1,27</td><td>El menor total</td></tr>
+      <tr><td>Grado 8</td><td class="num">0,01</td><td class="num">25,65</td><td class="num">1</td><td class="num">26,66</td><td>Flexible: domina la varianza</td></tr>
+    </tbody>
+  </table></div>
+  <p class="nota-pie">Promedios sobre todos los valores de \(x\) entre 0 y 100, con 200 muestras de 30 casos.</p>
+
+  <p class="util">el equilibrio entre sesgo y varianza (<em>bias-variance trade-off</em>) explica casi todas las decisiones de machine learning. Si tu modelo falla también en el entrenamiento, tiene sesgo: dale más flexibilidad o mejores variables. Si acierta en el entrenamiento y falla en la prueba, tiene varianza: dale más datos, menos flexibilidad o un castigo (parte 6).</p>
+
+  <details class="mas">
+    <summary>Para saber más: el doble descenso de las redes neuronales</summary>
+    <p>La diap. 22 muestra algo que la U no predice. En redes neuronales, el error de prueba sube hasta que el modelo puede copiar todos sus datos de entrenamiento. Ese punto se llama «umbral de interpolación». Si el modelo crece todavía más, el error de prueba vuelve a bajar. Nakkiran y otros (2019) lo llaman <strong>doble descenso</strong>. La U es el «régimen clásico»; en el «régimen moderno», un modelo más grande es mejor. Volverá cuando el curso llegue a redes neuronales.</p>
+  </details>
+
+  <aside class="caja caja--filosofia">
+    <p class="caja__titulo">Puente con la filosofía: Funes y el modelo que no olvida nada</p>
+    <p>El problema de esta parte: un modelo que recuerda cada detalle de su muestra predice peor. Borges lo contó en 1944. Ireneo Funes recordaba cada hoja de cada árbol y cada vez que la había visto. Le molestaba que «el perro de las tres y catorce (visto de perfil)» tuviera el mismo nombre que «el perro de las tres y cuarto (visto de frente)». Borges concluye: «Pensar es olvidar diferencias, es generalizar, abstraer».</p>
+    <p>Funes es un polinomio de grado 12: sin sesgo y con una varianza enorme. <strong>Por qué te importa:</strong> casi todas las técnicas que siguen en el curso son maneras de obligar al modelo a olvidar. Ridge y Lasso en la parte 6; después, la poda de los árboles y el <em>dropout</em> de las redes.</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 3 · Sesgo y varianza">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li><strong>Sesgo</strong>: el error que el modelo repite en todas las muestras, por ser demasiado rígido.</li>
+      <li><strong>Varianza</strong>: cuánto cambia la predicción cuando cambia la muestra de entrenamiento, por ser demasiado flexible.</li>
+      <li>Error de prueba esperado = varianza + sesgo² + error irreducible.</li>
+      <li>Más flexibilidad baja el sesgo y sube la varianza. El mejor modelo está donde la suma es mínima.</li>
+      <li>Un modelo flexible es poco fiable donde hay pocos datos.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ E\big(y_0 - \hat f(x_0)\big)^2 = \operatorname{Var}\big(\hat f(x_0)\big) + \big[\operatorname{Sesgo}\big(\hat f(x_0)\big)\big]^2 + \operatorname{Var}(\epsilon) \]</div>
+    <p class="lee">el error de prueba esperado en el punto \(x_0\) es la varianza de la predicción, más su sesgo al cuadrado, más la varianza del ruido.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio 3 (grado 1, \(x_0 = 30\))</th></tr></thead>
+      <tbody>
+        <tr><td>\(E(\cdot)\)</td><td>«esperanza»</td><td>El promedio sobre muchas muestras de entrenamiento distintas.</td><td>200 muestras</td></tr>
+        <tr><td>\(\operatorname{Var}(\hat f(x_0))\)</td><td>«varianza de efe sombrero en equis cero»</td><td>Cuánto se dispersan las predicciones alrededor de su promedio.</td><td>0,33</td></tr>
+        <tr><td>\(\operatorname{Sesgo}(\hat f(x_0))\)</td><td>«sesgo»</td><td>El promedio de las predicciones menos la verdad. Las diapositivas escriben <em>Bias</em>.</td><td>\(7{,}87 - 9{,}88 \approx -2{,}01\)</td></tr>
+        <tr><td>\(\operatorname{Var}(\epsilon)\)</td><td>«varianza de épsilon»</td><td>El error irreducible: el piso de la parte 2.</td><td>1</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los números del laboratorio, en \(x_0 = 30\): con grado 1, \(0{,}33 + 4{,}06 + 1 = 5{,}39\). Con grado 3, \(0{,}12 + 0{,}001 + 1 = 1{,}12\).</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML2, diap. 19 (la descomposición), 20 (sesgo, varianza y error de prueba para los tres ejemplos), 21 (muchas muestras de entrenamiento: sesgo alto y varianza baja a la izquierda, lo contrario a la derecha) y 22 (doble descenso en una red ResNet18).</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 6: Parte 4. Validación cruzada
+     Insumo:    una sola muestra de 40 casos y diez grados candidatos
+     Resultado: tres maneras de estimar el error de prueba sin tocar el conjunto de prueba
+     ============================================================ -->
+<section class="parte" id="p4">
+<div class="contenedor">
+  <p class="parte__num">Parte 4</p>
+  <h2>Validación cruzada: probar sin gastar el examen</h2>
+  <p class="parte__pregunta">¿Cómo elijo la flexibilidad si no puedo tocar el conjunto de prueba?</p>
+
+  <p>Tienes una sola muestra de 40 casos y diez modelos candidatos: los grados 1 a 10. Para elegir, necesitas el error de prueba de cada uno. Aquí aparece un dilema:</p>
+  <ul>
+    <li>El error de entrenamiento engaña: elegiría siempre el grado 10.</li>
+    <li>Si usas el conjunto de prueba para elegir, lo gastas. Deja de ser un examen nuevo, porque tu elección ya se acomodó a él.</li>
+  </ul>
+  <p><strong>La salida:</strong> fabricar exámenes de práctica con el propio conjunto de entrenamiento. Esa familia de técnicas se llama <strong>remuestreo</strong> (<em>resampling</em>): sacar varias veces partes de tu muestra y reajustar el modelo en cada una. Hay tres maneras. Cada una corrige una falla de la anterior.</p>
+
+  <div class="tabla-desliza"><table class="datos">
+    <thead><tr><th>Manera</th><th>Qué hace</th><th>Qué gana</th><th>Dónde falla</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Conjunto de validación</strong> (<em>validation set</em>)</td><td>Parte la muestra en dos mitades al azar. Entrena con una y mide con la otra.</td><td>Es simple: un solo ajuste por modelo.</td><td>El resultado depende de la suerte de la partición. Además, el modelo entrena con la mitad de los datos y el error sale inflado.</td></tr>
+      <tr><td><strong>Dejar uno fuera</strong> (LOOCV, <em>leave-one-out</em>)</td><td>Cada caso hace de examen una vez. El modelo entrena con los otros \(n - 1\).</td><td>No depende del azar y entrena con casi todos los datos.</td><td>Cuesta \(n\) ajustes por modelo.</td></tr>
+      <tr><td><strong>K grupos</strong> (<em>K-fold</em>)</td><td>Parte la muestra en K grupos. Cada grupo hace de examen una vez.</td><td>Un punto medio: poco azar, entrena con casi todo y cuesta solo K ajustes.</td><td>Queda algo de azar. Se usa K = 5 o K = 10.</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Piensa en un equipo de cinco que se turna para rendir un examen.</strong> En cada turno, cuatro preparan el material y uno responde sin haberlo visto. Después de cinco turnos, todos fueron evaluados con material que no prepararon. El promedio de las cinco notas es la <strong>validación cruzada</strong> (<em>cross-validation</em>).</p>
+
+  <figure class="lab lab--ancho" id="demo-cv">
+    <p class="lab__titulo">Laboratorio 4 · Tres maneras de partir la muestra</p>
+    <p class="lab__guia">A la izquierda, la partición: en ámbar, los casos que hacen de examen en cada ajuste; en azul, los que entrenan. A la derecha, el error estimado de cada grado. La línea roja punteada es el error de prueba verdadero, que aquí conocemos porque los datos son simulados.</p>
+    <div class="lab__controles" role="group" aria-label="Manera de partir la muestra" style="margin-top:0">
+      <button class="boton boton--hueco" type="button" data-metodo="mitad" aria-pressed="true">Conjunto de validación</button>
+      <button class="boton boton--hueco" type="button" data-metodo="k5" aria-pressed="false">5 grupos</button>
+      <button class="boton boton--hueco" type="button" data-metodo="k10" aria-pressed="false">10 grupos</button>
+      <button class="boton boton--hueco" type="button" data-metodo="loocv" aria-pressed="false">Dejar uno fuera</button>
+      <button class="boton" type="button" id="cv-sortear">Sortear otra partición</button>
+    </div>
+    <div class="lab__dos" style="margin-top:10px">
+      <canvas id="cv-particion" aria-label="Qué casos hacen de examen en cada ajuste"></canvas>
+      <canvas id="cv-error" aria-label="Error estimado por grado, frente al error de prueba verdadero"></canvas>
+    </div>
+    <div class="leyenda"><span style="--c:var(--g-serie2)">Examen · error estimado (grueso: la partición actual)</span><span style="--c:var(--g-serie1)">Entrena</span><span style="--c:var(--g-serie4)">Error de prueba verdadero</span></div>
+    <p class="lab__lectura" id="cv-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="4.1">
+    <p class="caja__titulo">Reto 4.1</p>
+    <p>Con «Conjunto de validación», pulsa «Sortear otra partición» nueve veces. ¿Las diez particiones eligen el mismo grado?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Lee la última línea de la lectura: lista el grado elegido en cada partición.">Sí: siempre el mismo</button>
+      <button class="opcion" type="button" data-correcta>No: eligen grados distintos, entre 3 y 7</button>
+      <button class="opcion" type="button" data-pista="Ninguna partición elige la recta: su error estimado pasa de 4.">No: unas eligen el grado 1 y otras el 10</button>
+    </div>
+    <p class="respuesta">Correcto. Los grados elegidos son 5, 3, 5, 7, 3, 3, 3, 3, 5 y 5. Con los mismos 40 casos, la respuesta cambia según qué 20 hicieron de examen. Es la primera falla del conjunto de validación: demasiado azar.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="4.2">
+    <p class="caja__titulo">Reto 4.2</p>
+    <p>Mira el grado 3. El error de prueba verdadero es 1,13. Tres particiones del conjunto de validación dieron 1,59, 1,61 y 1,70. ¿Por qué salen más altos?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-correcta>Porque cada modelo entrenó con solo 20 casos, no con 40</button>
+      <button class="opcion" type="button" data-pista="El ruido es el mismo en todos los métodos. Piensa en cuántos casos usó cada modelo para ajustarse.">Porque los casos de examen tienen más ruido</button>
+      <button class="opcion" type="button" data-pista="Tres veces seguidas hacia el mismo lado no es casualidad.">Por casualidad</button>
+    </div>
+    <p class="respuesta">Correcto. Un modelo ajustado con la mitad de los datos es peor que uno ajustado con todos, así que su error es mayor. Es la segunda falla. Con 5 grupos, cada modelo entrena con 32 casos y el error estimado baja a 1,23, 1,27 y 1,44. Con 10 grupos: 1,34, 1,20 y 1,26. Dejar uno fuera da 1,25, y siempre el mismo valor.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="4.3">
+    <p class="caja__titulo">Reto 4.3</p>
+    <p>¿Cuántos modelos ajusta «Dejar uno fuera» para comparar los 10 grados con 40 casos?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Eso es un ajuste por grado. Aquí cada grado necesita un ajuste por cada caso que queda fuera.">10</button>
+      <button class="opcion" type="button" data-pista="Eso cuesta la validación en 5 grupos: 5 ajustes por grado.">50</button>
+      <button class="opcion" type="button" data-correcta>400</button>
+    </div>
+    <p class="respuesta">Correcto: \(40 \times 10 = 400\). Con 40 casos no es problema. Con los 850 000 asegurados de tu panel del SIS serían 850 000 ajustes por cada modelo candidato. Por eso en la práctica se usan 5 o 10 grupos.</p>
+  </aside>
+
+  <p><strong>El paso que se olvida.</strong> La validación cruzada solo elige: aquí, el grado. Después reajustas el modelo elegido con <em>todos</em> los casos de entrenamiento. Solo entonces abres el conjunto de prueba, una vez, para informar el error final.</p>
+  <p><strong>En Excel sería…</strong> una columna «grupo» con números del 1 al 5 puestos al azar, y cinco hojas. Cada hoja ajusta el modelo sin uno de los grupos y calcula el error en ese grupo. Al final, <code>=PROMEDIO()</code> de los cinco errores.</p>
+
+  <p class="util">la validación cruzada elige todo lo que el modelo no puede aprender solo. Por ejemplo, el grado de un polinomio, el castigo de Ridge y Lasso (parte 6) o la profundidad de un árbol. Esos valores, que tú fijas antes del ajuste, se llaman <strong>hiperparámetros</strong>.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 4 · Validación cruzada">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>No elijas el modelo con el error de entrenamiento (engaña) ni con el conjunto de prueba (se gasta).</li>
+      <li><strong>Validación cruzada</strong>: partir el entrenamiento en K grupos; cada grupo hace de examen una vez; se promedian los K errores.</li>
+      <li>Conjunto de validación: 1 ajuste, mucho azar y error inflado. Dejar uno fuera: sin azar, \(n\) ajustes. K = 5 o 10: el equilibrio usual.</li>
+      <li>Al final: reajustar el modelo elegido con todo el entrenamiento y medirlo una sola vez con el conjunto de prueba.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ CV_{(K)} = \frac{1}{K}\sum_{i=1}^{K} \text{MSE}_i \qquad\qquad CV_{(n)} = \frac{1}{n}\sum_{i=1}^{n} \big(y_i - \hat y_i\big)^2 \]</div>
+    <p class="lee">el error de validación cruzada es el promedio de los errores de los K grupos. Si cada grupo tiene un solo caso, K vale \(n\) y es «dejar uno fuera».</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio 4</th></tr></thead>
+      <tbody>
+        <tr><td>\(K\)</td><td>«ka»</td><td>El número de grupos (<em>folds</em>).</td><td>5, 10 o 40</td></tr>
+        <tr><td>\(\text{MSE}_i\)</td><td>«eme ese e sub i»</td><td>El error en el grupo \(i\), medido con un modelo que no vio a ese grupo.</td><td>Una fila del dibujo de la izquierda</td></tr>
+        <tr><td>\(CV_{(K)}\)</td><td>«ce uve de ka»</td><td>La estimación del error de prueba.</td><td>1,23 (grado 3, 5 grupos, primera partición)</td></tr>
+        <tr><td>\(\hat y_i\)</td><td>«ye sombrero sub i»</td><td>La predicción para el caso \(i\), hecha por un modelo que no lo vio.</td><td></td></tr>
+      </tbody>
+    </table></div>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML2, diap. 23 (para qué sirve el remuestreo), 24 (los tres enfoques), 25 y 26 (conjunto de validación, con los datos de autos: millas por galón según caballos de fuerza), 27 y 28 (dejar uno fuera) y 29 y 30 (K grupos y comparación con el error verdadero en simulaciones). El libro del curso recomienda K = 5 o K = 10.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 7: Parte 5. El bootstrap
+     Insumo:    100 pares de rentabilidades (X, Y) con α verdadero = 0,6
+     Resultado: el error estándar de α̂ sin fórmula, con remuestras de la propia muestra
+     ============================================================ -->
+<section class="parte" id="p5">
+<div class="contenedor">
+  <p class="parte__num">Parte 5</p>
+  <h2>Bootstrap: medir la incertidumbre sin fórmula</h2>
+  <p class="parte__pregunta">¿Cuánto cambiaría mi resultado si tuviera otra muestra?</p>
+
+  <p>Tienes S/ 100 para repartir entre dos inversiones, X e Y. Sus rentabilidades suben y bajan. Pones una fracción \(\alpha\) en X y el resto en Y. Quieres el \(\alpha\) que hace más estable tu ganancia: el de menor riesgo. En estadística, el riesgo se mide con la varianza.</p>
+  <p>Hay una fórmula para ese \(\alpha\). Usa la varianza de cada inversión y su covarianza (cuánto se mueven juntas). Con los valores verdaderos del ejemplo de la clase, da \(\alpha = 0{,}6\): S/ 60 en X y S/ 40 en Y.</p>
+  <p><strong>El problema:</strong> nadie conoce los valores verdaderos. Los estimas con una muestra de 100 periodos y obtienes \(\hat\alpha = 0{,}69\). ¿Qué tan lejos puede estar del valor real? Necesitas el <strong>error estándar</strong> de \(\hat\alpha\): cuánto cambia de una muestra a otra, como en la <a href="econometria-01.html">clase 1 de econometría</a>. Para un promedio hay una fórmula: \(\sigma/\sqrt{n}\). Para \(\hat\alpha\) no hay una fórmula sencilla.</p>
+  <p><strong>La idea.</strong> Si pudieras, sacarías 1 000 muestras nuevas y mirarías cuánto varía \(\hat\alpha\). No puedes: tienes una sola. El <strong>bootstrap</strong> propone tratar a tu muestra como si fuera la población y sacar muestras de ella.</p>
+  <p><strong>Piensa en un ánfora con 100 fichas</strong>, una por cada caso de tu muestra. Sacas una ficha, la anotas y la devuelves. Repites 100 veces. El resultado es una <strong>remuestra</strong> (<em>bootstrap sample</em>): tiene el mismo tamaño que la original, pero algunos casos salen dos o tres veces y otros no salen.</p>
+  <p><strong>¿Por qué devolver la ficha?</strong> Porque sin devolverla sacarías las mismas 100 fichas, y \(\hat\alpha\) daría siempre lo mismo. Devolverla es lo que imita el azar de una muestra nueva. Se llama muestreo <strong>con reemplazo</strong>.</p>
+
+  <figure class="lab lab--ancho" id="demo-boot">
+    <p class="lab__titulo">Laboratorio 5 · Muestras de tu propia muestra</p>
+    <p class="lab__guia">A la izquierda, tu muestra de 100 pares de rentabilidades. Al remuestrear, los puntos grandes salieron varias veces y los huecos no salieron. A la derecha, el histograma de los \(\hat\alpha\) obtenidos.</p>
+    <div class="lab__dos">
+      <canvas id="boot-nube" aria-label="Cien pares de rentabilidades; el tamaño de cada punto indica cuántas veces salió en la remuestra"></canvas>
+      <canvas id="boot-hist" aria-label="Histograma de los valores estimados de alfa"></canvas>
+    </div>
+    <div class="leyenda"><span style="--c:var(--g-serie1)">Remuestras de tu muestra (bootstrap)</span><span style="--c:var(--g-serie2)">Muestras nuevas de la población</span><span style="--c:var(--g-serie4)">Valor verdadero: 0,6</span><span style="--c:var(--tinta)">Tu muestra</span></div>
+    <div class="lab__controles">
+      <button class="boton" type="button" id="boot-una">Una remuestra</button>
+      <button class="boton" type="button" id="boot-mil">1 000 remuestras</button>
+      <button class="boton boton--hueco" type="button" id="boot-poblacion">1 000 muestras nuevas (solo en una simulación)</button>
+      <button class="boton boton--hueco" type="button" id="boot-otra">Otra muestra original</button>
+    </div>
+    <p class="nota-pie" id="boot-filas" style="margin-top:10px"></p>
+    <p class="lab__lectura" id="boot-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="5.1">
+    <p class="caja__titulo">Reto 5.1</p>
+    <p>Pulsa «Una remuestra» varias veces. De las 100 filas originales, ¿cuántas distintas aparecen en cada remuestra?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Si salieran las 100, ninguna se repetiría y la remuestra sería igual a la muestra.">Las 100</button>
+      <button class="opcion" type="button" data-correcta>Cerca de 63</button>
+      <button class="opcion" type="button" data-pista="Lee la lectura: son bastantes más que la mitad.">Cerca de 30</button>
+    </div>
+    <p class="respuesta">Correcto. En la primera remuestra aparecen 65 filas distintas; las otras 35 no salieron. La probabilidad de que una fila no salga en 100 sorteos es \((1 - \tfrac{1}{100})^{100} \approx 0{,}366\). Por eso aparece cerca del 63 %. Cada remuestra pesa distinto a los casos, y por eso su \(\hat\alpha\) cambia: 0,634 en la primera.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="5.2">
+    <p class="caja__titulo">Reto 5.2</p>
+    <p>Pulsa «1 000 remuestras». ¿Dónde está el centro del histograma azul?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Las remuestras salen de tu muestra, no de la población. Compara con las dos líneas verticales.">En 0,6, el valor verdadero</button>
+      <button class="opcion" type="button" data-correcta>En 0,69, el valor de tu muestra</button>
+      <button class="opcion" type="button" data-pista="Mira el eje horizontal: casi todos los valores quedan entre 0,5 y 0,9.">En 0,5</button>
+    </div>
+    <p class="respuesta">Correcto. El bootstrap <strong>no corrige</strong> tu estimación: no puede saber que la verdad es 0,6. Lo que sí estima bien es la dispersión. La desviación estándar de las 1 000 remuestras es 0,084. Pulsa ahora «1 000 muestras nuevas»: con muestras de verdad, la dispersión es 0,082. Con una sola muestra, el bootstrap acertó cuánto varía \(\hat\alpha\).</p>
+  </aside>
+
+  <p><strong>En Excel sería…</strong> una columna con <code>=ALEATORIO.ENTRE(1;100)</code> arrastrada 100 filas: son los números de fila sorteados. Con <code>=INDICE()</code> traes los datos de cada fila sorteada. Cada vez que la hoja recalcula, tienes una remuestra nueva.</p>
+
+  <p class="util">el bootstrap da el error estándar y el intervalo de confianza de casi cualquier número: una mediana, un \(\alpha\) o el \(R^2\) de un modelo en su muestra de prueba. En la parte 7 lo verás en una tabla publicada. Además, es la base de dos métodos que vienen en el curso: <em>bagging</em> y bosques aleatorios.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 5 · Bootstrap">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li><strong>Bootstrap</strong>: sacar muchas remuestras de tu única muestra, del mismo tamaño y con reemplazo, y calcular en cada una el número que te interesa.</li>
+      <li>La desviación estándar de esos resultados estima el error estándar.</li>
+      <li>Con reemplazo, cada remuestra contiene cerca del 63 % de los casos; los demás se repiten o faltan.</li>
+      <li>El bootstrap mide cuánto varía tu estimación. No la corrige.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \alpha = \frac{\sigma_Y^2 - \sigma_{XY}}{\sigma_X^2 + \sigma_Y^2 - 2\,\sigma_{XY}} \qquad\qquad SE_B(\hat\alpha) = \sqrt{\frac{1}{B-1}\sum_{r=1}^{B}\Big(\hat\alpha^{*r} - \bar\alpha^{*}\Big)^2} \]</div>
+    <p class="lee">la fracción de menor riesgo depende de las dos varianzas y de la covarianza. El error estándar por bootstrap es la desviación estándar de los \(B\) valores de \(\hat\alpha\) obtenidos en las remuestras.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td>\(\sigma_X^2,\ \sigma_Y^2\)</td><td>«sigma cuadrado sub equis»</td><td>La varianza de cada rentabilidad: su riesgo.</td><td>1 y 1,25</td></tr>
+        <tr><td>\(\sigma_{XY}\)</td><td>«sigma sub equis ye»</td><td>La covarianza: cuánto se mueven juntas X e Y.</td><td>0,5</td></tr>
+        <tr><td>\(\hat\alpha\)</td><td>«alfa sombrero»</td><td>La estimación de \(\alpha\) con tu muestra.</td><td>0,69</td></tr>
+        <tr><td>\(\hat\alpha^{*r}\)</td><td>«alfa sombrero asterisco erre»</td><td>La estimación en la remuestra número \(r\). El asterisco marca lo que sale de una remuestra.</td><td>0,634 en la primera</td></tr>
+        <tr><td>\(\bar\alpha^{*}\)</td><td>«alfa barra asterisco»</td><td>El promedio de las \(B\) estimaciones.</td><td>0,69</td></tr>
+        <tr><td>\(B\)</td><td>«be»</td><td>El número de remuestras.</td><td>1 000</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los valores verdaderos: \(\alpha = \dfrac{1{,}25 - 0{,}5}{1 + 1{,}25 - 2 \times 0{,}5} = \dfrac{0{,}75}{1{,}25} = 0{,}6\). Con tu muestra, las varianzas estimadas son 0,81 y 1,24 y la covarianza es 0,45: \(\hat\alpha \approx 0{,}69\). El bootstrap da \(SE_B(\hat\alpha) = 0{,}084\).</p>
+    <details class="mas">
+      <summary>Para saber más: de dónde sale la fórmula de α</summary>
+      <p>El riesgo de la mezcla es \(\operatorname{Var}(\alpha X + (1-\alpha)Y) = \alpha^2\sigma_X^2 + (1-\alpha)^2\sigma_Y^2 + 2\alpha(1-\alpha)\sigma_{XY}\). Es una parábola en \(\alpha\). Su punto más bajo está donde la derivada vale cero, como en la parte 2 de la lección 1. Al despejar \(\alpha\) sale la fórmula de arriba.</p>
+    </details>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML2, diap. 31 (qué es el bootstrap y el ejemplo de las dos inversiones), 32 (fórmula de \(\alpha\) y cuatro muestras de 100: 0,576; 0,532; 0,657 y 0,651), 33 (1 000 simulaciones; el valor verdadero es 0,6) y 34 (esquema con tres observaciones). La diap. 33 escribe \(\hat\sigma_{XY} = 0{,}5\): es el valor verdadero \(\sigma_{XY}\), sin sombrero. En el libro del curso, el error estándar con 1 000 muestras simuladas es 0,083 y el del bootstrap es 0,087: los del laboratorio (0,082 y 0,084) salen de otra muestra.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 8: Parte 6. Regresiones Ridge y Lasso
+     Insumo:    40 casos y 20 variables simuladas; dos coeficientes para la geometría
+     Resultado: el castigo como presupuesto, los coeficientes según λ, la elección de λ por validación
+                cruzada y la razón geométrica de los ceros de Lasso (3D, mapa y gráfico)
+     ============================================================ -->
+<section class="parte" id="p6">
+<div class="contenedor">
+  <p class="parte__num">Parte 6</p>
+  <h2>Ridge y Lasso: un presupuesto para los coeficientes</h2>
+  <p class="parte__pregunta">¿Cómo impido que un modelo con muchas variables memorice?</p>
+
+  <p>La Contraloría de la lección 1 tiene miles de variables del SIAF y auditores para solo 100 municipios. Tu base del SIS puede tener decenas de variables de enfermedades y de atenciones. Muchas variables y pocos casos: es la receta del sobreajuste. El laboratorio 6 imita ese problema en pequeño: <strong>40 casos y 20 variables</strong>. En su primer mundo, solo 2 de las 20 variables influyen en el resultado.</p>
+  <p>La regresión de la lección 2, <strong>mínimos cuadrados</strong>, da un <strong>coeficiente</strong> a cada variable: el número que la multiplica. Con 20 variables tiene 21 parámetros para 40 casos. Es demasiada flexibilidad:</p>
+  <ul>
+    <li>Su error de entrenamiento es 5,53 y su error de prueba es <strong>30,45</strong>.</li>
+    <li>A una variable que no influye en nada le da un coeficiente de 2,32. Es casi tan grande como los de las dos variables verdaderas: 2,63 y −1,78.</li>
+  </ul>
+
+  <p><strong>La idea: poner un presupuesto.</strong> Mínimos cuadrados busca solo el menor error. Ridge y Lasso buscan el menor error <em>más un castigo</em> por el tamaño de los coeficientes. Funciona como un presupuesto: el modelo puede usar coeficientes grandes, pero cada uno le cuesta. Solo «gasta» en una variable si esa variable baja mucho el error.</p>
+  <p>El precio se llama \(\lambda\) (lambda). Con \(\lambda = 0\) no hay castigo: es mínimos cuadrados. Con un \(\lambda\) enorme, todos los coeficientes se van a cero y el modelo predice siempre el promedio. A esta familia de métodos se la llama <strong>regularización</strong> o métodos de encogimiento (<em>shrinkage</em>).</p>
+  <p>Los dos métodos solo se diferencian en <strong>cómo cobran</strong>. Cada uno responde una pregunta distinta:</p>
+  <div class="duo">
+    <div>
+      <h4>Ridge: ¿quiero usar todas las variables, pero con prudencia?</h4>
+      <p>Cobra el <strong>cuadrado</strong> de cada coeficiente. Un coeficiente de 3 cuesta 9; uno de 0,1 cuesta 0,01. Castiga mucho a los grandes y casi nada a los pequeños.</p>
+      <p>Por eso encoge todos los coeficientes, pero no elimina ninguno: bajar uno de 0,1 a 0 solo ahorra 0,01.</p>
+    </div>
+    <div>
+      <h4>Lasso: ¿quiero quedarme con pocas variables?</h4>
+      <p>Cobra el <strong>valor absoluto</strong>. Un coeficiente de 3 cuesta 3; uno de 0,1 cuesta 0,1. Cada unidad cuesta lo mismo.</p>
+      <p>Si una variable no baja el error lo suficiente para pagar su precio, su coeficiente queda en <strong>cero exacto</strong>: sale del modelo. Lasso hace <strong>selección de variables</strong>.</p>
+    </div>
+  </div>
+  <p><strong>Un cuidado antes de castigar.</strong> Cada variable se <strong>estandariza</strong>: se le resta su media y se divide entre su desviación estándar. Si no, el castigo dependería de las unidades. Por ejemplo, el coeficiente de un ingreso en soles es mil veces menor que el del mismo ingreso en miles de soles.</p>
+
+  <figure class="lab lab--ancho" id="demo-encoger">
+    <p class="lab__titulo">Laboratorio 6 · Sube el precio de los coeficientes</p>
+    <p class="lab__guia">A la izquierda, los 20 coeficientes según \(\lambda\). A la derecha, el error de entrenamiento, el de prueba (2 000 casos nuevos) y el de validación cruzada en 10 grupos. Mueve \(\lambda\) de izquierda a derecha.</p>
+    <div class="lab__controles" role="group" aria-label="Método y mundo" style="margin-top:0">
+      <button class="boton boton--hueco" type="button" data-metodo="lasso" aria-pressed="true">Lasso</button>
+      <button class="boton boton--hueco" type="button" data-metodo="ridge" aria-pressed="false">Ridge</button>
+      <span class="suave">· Mundo:</span>
+      <button class="boton boton--hueco" type="button" data-mundo="pocas" aria-pressed="true">Solo 2 variables influyen</button>
+      <button class="boton boton--hueco" type="button" data-mundo="todas" aria-pressed="false">Las 20 influyen un poco</button>
+    </div>
+    <div class="lab__dos" style="margin-top:10px">
+      <canvas id="enc-caminos" aria-label="Valor de cada coeficiente según lambda"></canvas>
+      <canvas id="enc-error" aria-label="Error de entrenamiento, de prueba y de validación cruzada según lambda"></canvas>
+    </div>
+    <div class="leyenda"><span style="--c:var(--g-serie1)">Variable verdadera 1 · error de entrenamiento</span><span style="--c:var(--g-serie2)">Variable verdadera 2 · error de validación cruzada</span><span style="--c:var(--g-eje)">Las otras variables</span><span style="--c:var(--g-serie4)">Error de prueba · \(\lambda\) actual</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="enc-lambda">\(\lambda\) =</label><input type="range" id="enc-lambda" min="0" max="60" step="1" value="0"><output id="enc-lambda-out">0,10</output></div>
+      <button class="boton" type="button" id="enc-cv">Ir al \(\lambda\) que elige la validación cruzada</button>
+    </div>
+    <p class="lab__lectura" id="enc-lectura" aria-live="polite"></p>
+    <p class="nota-pie" style="margin-top:8px">Datos simulados. En el mundo «Las 20 influyen un poco» no hay dos variables destacadas: todas las líneas van en gris.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="6.1">
+    <p class="caja__titulo">Reto 6.1</p>
+    <p>Con Lasso y «Solo 2 variables influyen», pulsa «Ir al λ que elige la validación cruzada». ¿Cuántos coeficientes quedan distintos de cero?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Eso pasa sin castigo. Pulsa el botón y lee la primera línea de la lectura.">Los 20</button>
+      <button class="opcion" type="button" data-correcta>2: justo las dos variables verdaderas</button>
+      <button class="opcion" type="button" data-pista="Eso pasa con un λ todavía mayor. Mira dónde quedó el punto ámbar.">Ninguno</button>
+    </div>
+    <p class="respuesta">Correcto. Con \(\lambda \approx 63\), Lasso deja en cero a las 18 variables que no influyen y conserva las dos verdaderas. El error de prueba baja de 30,45 a <strong>9,65</strong>, muy cerca del piso irreducible, que aquí es 9. Y nadie le dijo a Lasso cuáles eran las variables verdaderas.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="6.2">
+    <p class="caja__titulo">Reto 6.2</p>
+    <p>Cambia a Ridge y sube \(\lambda\) hasta el máximo. ¿Algún coeficiente llega a cero exacto?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Lee la lectura con λ al máximo: cuenta los coeficientes distintos de cero.">Sí: todos, con un λ grande</button>
+      <button class="opcion" type="button" data-correcta>No: se acercan a cero, pero siguen siendo 20</button>
+      <button class="opcion" type="button" data-pista="Ridge no distingue entre variables: encoge todas.">Sí: los de las variables que no influyen</button>
+    </div>
+    <p class="respuesta">Correcto. Ridge encoge todo, pero no elimina nada: siempre quedan «20 de 20». Aun así ayuda: en su mejor \(\lambda\) (cerca de 24), el error de prueba baja de 30,45 a 14,50. En este mundo, Lasso gana (9,65), porque aquí la verdad sí tiene pocas variables.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="6.3">
+    <p class="caja__titulo">Reto 6.3</p>
+    <p>Cambia al mundo «Las 20 influyen un poco». Lleva cada método al \(\lambda\) que elige la validación cruzada. ¿Cuál tiene el menor error de prueba?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Aquí Lasso elimina variables que sí influyen. Compara los dos errores de prueba.">Lasso, otra vez</button>
+      <button class="opcion" type="button" data-correcta>Ridge</button>
+      <button class="opcion" type="button" data-pista="Sin castigo, el error de prueba sigue siendo 30,45.">Mínimos cuadrados, sin castigo</button>
+    </div>
+    <p class="respuesta">Correcto: Ridge 16,10 y Lasso 17,91. Cuando muchas variables influyen un poco, eliminar algunas es un error, y conviene encogerlas todas. Ninguno de los dos métodos gana siempre. En un problema real no sabes en qué mundo estás: pruebas los dos y comparas con validación cruzada.</p>
+  </aside>
+
+  <p><strong>¿Por qué funciona el castigo?</strong> Es la parte 3 otra vez. El castigo quita flexibilidad al modelo: sube un poco el sesgo y baja mucho la varianza. En el laboratorio, el error de entrenamiento siempre sube con \(\lambda\), y el de prueba tiene forma de U.</p>
+  <p><strong>¿Y cómo se elige \(\lambda\)?</strong> No con el error de entrenamiento: elegiría siempre \(\lambda = 0\). Se elige con la validación cruzada de la parte 4, en cuatro pasos: 1) propones una lista de valores de \(\lambda\); 2) calculas el error de validación cruzada de cada uno; 3) te quedas con el de menor error; 4) reajustas el modelo con todos los casos y ese \(\lambda\).</p>
+
+  <h3>Por qué Lasso llega a cero exacto y Ridge no</h3>
+  <p>Para verlo basta un modelo con dos coeficientes, \(\beta_1\) y \(\beta_2\). El error del modelo depende de los dos: es una función de dos variables, como los terrenos de la lección 1. Tiene forma de tazón. Su fondo, marcado con ★, es \(\hat\beta\): los coeficientes de mínimos cuadrados.</p>
+  <p>Cobrar un precio \(\lambda\) equivale a fijar un <strong>presupuesto</strong>: los coeficientes no pueden salir de una región alrededor del cero. Con Lasso, la región es un <strong>rombo</strong>: \(|\beta_1| + |\beta_2| \le s\). Con Ridge, es un <strong>círculo</strong>: \(\beta_1^2 + \beta_2^2 \le s^2\). El borde de la región es una cerca sobre el terreno. La solución es el punto más bajo del tazón que queda dentro de la cerca.</p>
+
+  <figure class="lab lab--ancho" id="demo-rombo">
+    <p class="lab__titulo">Laboratorio 7 · El rombo y el círculo</p>
+    <p class="lab__guia">Arriba, el terreno del error en 3D con la cerca en verde (arrástralo para girarlo). Abajo a la izquierda, el mismo terreno visto desde arriba: puedes arrastrar ★. Abajo a la derecha, el coeficiente más débil según el presupuesto. Reduce el presupuesto y compara las dos formas.</p>
+    <canvas id="rombo-3d" aria-label="Terreno del error en tres dimensiones, con el borde de la región permitida"></canvas>
+    <div class="lab__controles" role="group" aria-label="Forma de la región">
+      <button class="boton boton--hueco" type="button" data-forma="lasso" aria-pressed="true">Lasso: rombo</button>
+      <button class="boton boton--hueco" type="button" data-forma="ridge" aria-pressed="false">Ridge: círculo</button>
+      <div class="lab__control"><label for="rombo-s">Presupuesto \(s\) =</label><input type="range" id="rombo-s" min="0.1" max="3" step="0.05" value="2"><output id="rombo-s-out">2,00</output></div>
+    </div>
+    <div class="lab__dos" style="margin-top:12px">
+      <canvas id="rombo-lienzo" aria-label="Mapa desde arriba: elipses de error, región permitida y solución"></canvas>
+      <canvas id="rombo-cuanto" aria-label="El coeficiente más débil según el presupuesto, con Lasso y con Ridge"></canvas>
+    </div>
+    <div class="leyenda"><span style="--c:var(--g-serie3)">Región permitida y su cerca</span><span style="--c:var(--g-serie4)">Curvas de igual error · ★ mínimos cuadrados</span><span style="--c:var(--g-serie1)">Solución · camino de Lasso</span><span style="--c:var(--g-serie2)">Camino de Ridge</span></div>
+    <p class="lab__lectura" id="rombo-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="6.4" id="reto-rombo">
+    <p class="caja__titulo">Reto 6.4 · Hazlo tú</p>
+    <p>Con «Lasso: rombo», reduce el presupuesto hasta que un coeficiente valga cero exacto. El reto se resuelve solo cuando lo logres. Después cambia a «Ridge: círculo» con el mismo presupuesto.</p>
+    <p class="respuesta respuesta--pendiente visible" id="rombo-estado">Todavía los dos coeficientes están vivos.</p>
+    <p class="respuesta" id="rombo-ok">Lo lograste. Con el presupuesto en 1,20 o menos, la solución de Lasso es \((0;\ s)\): \(\beta_1 = 0\). El rombo tiene <strong>esquinas</strong> sobre los ejes, y en una esquina uno de los coeficientes vale cero. El tazón, al bajar, suele tocar primero una esquina. El círculo no tiene esquinas: con el mismo presupuesto de 1,20, Ridge da \((0{,}23;\ 1{,}18)\). Mira el gráfico de la derecha: la línea de Lasso se pega al cero; la de Ridge solo lo cruza.</p>
+  </aside>
+
+  <p class="util">Ridge y Lasso son la primera defensa contra el sobreajuste cuando hay muchas variables y pocos casos. Lasso entrega además una lista corta de variables, más fácil de explicar a quien decide. En tu proyecto del SIS: muchas enfermedades y atenciones como variables, y un Lasso que conserve pocas.</p>
+  <p><strong>Un cuidado.</strong> Lasso elige las variables que mejor <em>predicen</em>, no las que <em>causan</em>. Si dos variables dicen casi lo mismo, puede quedarse con cualquiera de las dos. Es el efecto Rashomon de la <a href="leccion-01.html#p5">lección 1</a>: varios modelos predicen igual de bien y cuentan historias distintas.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 6 · Ridge y Lasso">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li><strong>Regularizar</strong>: sumar al error un castigo por el tamaño de los coeficientes. \(\lambda\) es el precio del castigo.</li>
+      <li><strong>Ridge</strong> castiga \(\beta^2\): encoge todos los coeficientes; ninguno llega a cero.</li>
+      <li><strong>Lasso</strong> castiga \(|\beta|\): lleva algunos coeficientes a cero exacto; selecciona variables.</li>
+      <li>\(\lambda = 0\) es mínimos cuadrados. Un \(\lambda\) muy grande deja al modelo en el promedio. \(\lambda\) se elige con validación cruzada.</li>
+      <li>Ninguno gana siempre: Lasso si pocas variables influyen; Ridge si muchas influyen un poco.</li>
+      <li>Estandariza las variables antes de castigar. Lasso elige para predecir, no prueba causas.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \text{Ridge:}\quad \underbrace{\sum_{i=1}^{n}\Big(y_i - \beta_0 - \sum_{j=1}^{p}\beta_j x_{ij}\Big)^2}_{RSS} + \lambda\sum_{j=1}^{p}\beta_j^2 \qquad\quad \text{Lasso:}\quad RSS + \lambda\sum_{j=1}^{p}|\beta_j| \]</div>
+    <p class="lee">cada método elige los coeficientes que hacen mínima la suma de los errores al cuadrado más lambda veces el castigo. Ridge castiga la suma de los cuadrados de los coeficientes; Lasso, la suma de sus valores absolutos.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio 6</th></tr></thead>
+      <tbody>
+        <tr><td>\(RSS\)</td><td>«erre ese ese»</td><td>Suma de los residuos al cuadrado (<em>residual sum of squares</em>). Es \(n\) veces el error de entrenamiento.</td><td>\(40 \times 5{,}53 \approx 221\) sin castigo</td></tr>
+        <tr><td>\(\beta_j\)</td><td>«beta sub jota»</td><td>El coeficiente de la variable \(j\).</td><td>2,63 y −1,78 sin castigo</td></tr>
+        <tr><td>\(\beta_0\)</td><td>«beta sub cero»</td><td>La constante. No se castiga.</td><td>El promedio de \(y\)</td></tr>
+        <tr><td>\(\lambda\)</td><td>«lambda»</td><td>El precio del castigo. En inglés, <em>tuning parameter</em>.</td><td>63 (Lasso) y 24 (Ridge)</td></tr>
+        <tr><td>\(p\)</td><td>«pe»</td><td>El número de variables.</td><td>20</td></tr>
+        <tr><td>\(|\beta_j|\)</td><td>«valor absoluto de beta sub jota»</td><td>El tamaño del coeficiente, sin su signo.</td><td>\(|-1{,}78| = 1{,}78\)</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con dos coeficientes, \(3\) y \(0{,}1\): el castigo de Ridge es \(3^2 + 0{,}1^2 = 9{,}01\) y el de Lasso es \(3 + 0{,}1 = 3{,}1\). Llevar el pequeño a cero ahorra \(0{,}01\) con Ridge y \(0{,}1\) con Lasso: diez veces más.</p>
+    <details class="mas">
+      <summary>Para saber más: las normas \(\ell_1\) y \(\ell_2\) y el eje de las figuras de la clase</summary>
+      <p>La suma \(\sum|\beta_j|\) se llama norma \(\ell_1\) y se escribe \(\lVert\beta\rVert_1\). La raíz de \(\sum\beta_j^2\) es la norma \(\ell_2\), \(\lVert\beta\rVert_2\): la distancia al origen. Por eso se dice que Lasso usa un castigo \(\ell_1\) y Ridge un castigo \(\ell_2\). En las figuras de la clase, el eje \(\lVert\hat\beta_\lambda\rVert / \lVert\hat\beta\rVert\) compara el tamaño de los coeficientes con castigo y sin castigo. Va al revés que \(\lambda\): vale 1 sin castigo y 0 con el castigo máximo.</p>
+    </details>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML2, diap. 35 (Ridge), 36 (coeficientes según \(\lambda\) en datos de saldo de tarjetas de crédito), 37 (sesgo, varianza y error de prueba según \(\lambda\); simulación con \(n = 50\) y \(p = 45\)), 38 (Lasso), 39 (el rombo y el círculo), 40 (Lasso en los mismos datos), 41 y 42 (comparación: 45 variables relacionadas con el resultado, y solo 2 de 45), 43 (cómo elegir \(\lambda\)) y 44 (Lasso con validación cruzada en 10 grupos: quedan las 2 variables verdaderas). En la diap. 35, la lista de coeficientes llega hasta \(\beta_n\): debe ser \(\beta_p\). El laboratorio 6 usa 40 casos y 20 variables, no los datos de la clase.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 9: Parte 7. Aplicaciones en ciencias sociales
+     Insumo:    tabla 1 de Mullainathan y Spiess (2017) y el estudio de Derenoncourt
+     Resultado: las ideas de la lección en dos estudios reales; predicción al servicio de una pregunta causal
+     ============================================================ -->
+<section class="parte" id="p7">
+<div class="contenedor">
+  <p class="parte__num">Parte 7</p>
+  <h2>Aplicaciones: dos estudios de ciencias sociales</h2>
+  <p class="parte__pregunta">¿Dónde aparecen estas ideas en la investigación real?</p>
+
+  <h3>7.1 Predecir el precio de las viviendas</h3>
+  <p>Mullainathan y Spiess (2017) quieren mostrar a los economistas qué hace machine learning. Toman una encuesta de viviendas de Estados Unidos de 2011, con 150 variables de cada vivienda, y predicen su valor (en logaritmo). Entrenan cinco algoritmos con <strong>10 000 viviendas</strong> y los prueban con otras <strong>41 808</strong> que ningún algoritmo vio. Miden el \(R^2\) de la lección 2: qué parte de la variación del precio predice el modelo.</p>
+
+  <aside class="caja caja--reto" data-reto="7.1">
+    <p class="caja__titulo">Reto 7.1</p>
+    <p>Mira el laboratorio 8 antes de pulsar su botón. En la muestra de entrenamiento, el bosque aleatorio tiene un \(R^2\) de 85,1 % y mínimos cuadrados de 47,3 %. ¿El bosque predice casi el doble de bien?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Es el reto 0.1 otra vez: esos porcentajes se midieron con las viviendas que cada algoritmo ya vio.">Sí: 85,1 % es casi el doble de 47,3 %</button>
+      <button class="opcion" type="button" data-correcta>No se puede saber sin la muestra de prueba</button>
+      <button class="opcion" type="button" data-pista="Tampoco se puede afirmar eso sin mirar las viviendas nuevas.">No: mínimos cuadrados siempre predice mejor</button>
+    </div>
+    <p class="respuesta">Correcto. Pulsa ahora «Mostrar la muestra de prueba». Con viviendas nuevas, el bosque aleatorio baja a 45,5 % y mínimos cuadrados a 41,7 %. La ventaja real es de 3,8 puntos, no de 37,8. Los otros 34 puntos eran memoria.</p>
+  </aside>
+
+  <figure class="lab" id="demo-casas">
+    <p class="lab__titulo">Laboratorio 8 · Cinco algoritmos y dos muestras</p>
+    <p class="lab__guia">\(R^2\) de cada algoritmo al predecir el valor de las viviendas. En azul, con las 10 000 viviendas de entrenamiento. En rojo, con las 41 808 de prueba.</p>
+    <canvas id="casas-lienzo" aria-label="R cuadrado de cinco algoritmos en la muestra de entrenamiento y en la de prueba"></canvas>
+    <div class="leyenda"><span style="--c:var(--g-serie1)">Muestra de entrenamiento</span><span style="--c:var(--g-serie4)">Muestra de prueba</span></div>
+    <div class="lab__controles">
+      <button class="boton" type="button" id="casas-mostrar" aria-pressed="false">Mostrar la muestra de prueba</button>
+    </div>
+    <p class="lab__lectura" id="casas-lectura" aria-live="polite"></p>
+    <p class="nota-pie" style="margin-top:8px">Cifras de la tabla 1 de Mullainathan y Spiess (2017). El «ensamble» combina varios algoritmos. Árboles y bosques aleatorios son temas de las próximas clases.</p>
+  </figure>
+
+  <p>La tabla resume toda la lección:</p>
+  <ul>
+    <li><strong>Parte 2.</strong> El error en la muestra engaña más cuanto más flexible es el modelo. El bosque aleatorio pierde 39,6 puntos; mínimos cuadrados, 5,6.</li>
+    <li><strong>Parte 6.</strong> Lasso usa las mismas variables que mínimos cuadrados y predice mejor con viviendas nuevas: 43,3 % frente a 41,7 %.</li>
+    <li><strong>Parte 5.</strong> La tabla original trae, junto a cada cifra de prueba, un intervalo de confianza calculado con bootstrap. Para Lasso: de 41,5 % a 45,2 %.</li>
+  </ul>
+
+  <h3>7.2 Predecir la Gran Migración</h3>
+  <p>Derenoncourt hace una pregunta <strong>causal</strong> sobre la Gran Migración: el viaje de la población afroamericana hacia el norte de Estados Unidos, entre 1940 y 1970. ¿Cambió la movilidad social en las ciudades que la recibieron? Su respuesta: sí, la redujo. Hacia 1960, en esas ciudades la población blanca se inscribió más en escuelas privadas, y subieron el gasto en policía, el crimen y el encarcelamiento. El cambio en el entorno de los niños explica el 43 % de la brecha de movilidad entre hombres negros y blancos de la región.</p>
+  <p>Para llegar ahí necesita un paso intermedio de <strong>predicción</strong>: estimar cuánta gente salió de cada condado del sur. Hay muchas variables candidatas. Usa Lasso y elige \(\lambda\) con validación cruzada en 5 grupos. Lasso conserva siete variables:</p>
+  <ol>
+    <li>Porcentaje de la fuerza de trabajo en la agricultura.</li>
+    <li>Porcentaje de granjas con trabajadores que viven en ellas.</li>
+    <li>Gasto por persona en la Segunda Guerra Mundial.</li>
+    <li>Porcentaje de sembríos de algodón.</li>
+    <li>Indicador de estado minero.</li>
+    <li>Fuerza de trabajo en la agricultura × estado productor de tabaco.</li>
+    <li>Estado minero × fuerza de trabajo en la minería.</li>
+  </ol>
+
+  <aside class="caja caja--reto" data-reto="7.2">
+    <p class="caja__titulo">Reto 7.2</p>
+    <p>¿Se puede leer esa lista como «las siete causas de la migración»?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Lasso buscó el menor error de predicción. No comparó qué pasaría si cambiaras una variable.">Sí: Lasso encontró las causas</button>
+      <button class="opcion" type="button" data-correcta>No: son las variables que mejor predicen juntas</button>
+      <button class="opcion" type="button" data-pista="La lista sí es útil: sirve para predecir la migración, que es lo que el estudio necesitaba de ella.">No: la lista no sirve para nada</button>
+    </div>
+    <p class="respuesta">Correcto. Lasso elige para predecir. Si dos variables dicen casi lo mismo, se queda con una y descarta la otra, aunque la descartada sea la causa. La autora usa a Lasso solo como herramienta de predicción dentro de un diseño causal. Es la distinción de la parte 5 de la lección 1: las dos culturas trabajan juntas, cada una en su tarea.</p>
+  </aside>
+
+  <p class="util">en ciencias sociales, machine learning suele ser una pieza de predicción dentro de una pregunta mayor. Sirve para ordenar a quién auditar, construir una variable que falta o elegir controles entre cientos de candidatos. La pregunta causal sigue siendo trabajo de la econometría.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 7 · Aplicaciones">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>En datos reales, los modelos se comparan con casos que no vieron: una muestra de prueba (<em>hold-out</em>).</li>
+      <li>La brecha entre el \(R^2\) de entrenamiento y el de prueba mide cuánto memorizó el modelo: 39,6 puntos en el bosque aleatorio del ejemplo.</li>
+      <li>Lasso puede servir a un estudio causal como paso de predicción. Sus coeficientes no son efectos causales.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML2, diap. 45 y 46 (Mullainathan y Spiess, 2017: portada del artículo y tabla 1) y 47 a 49 (Derenoncourt: portada, resultados y uso de Lasso con validación cruzada en 5 grupos). El sílabo agrega a esta unidad una tercera lectura: Ward, Greenhill y Bakke (2010), sobre predecir conflictos civiles.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 10: Cierre
+     Insumo:    las siete partes
+     Resultado: la respuesta al problema del inicio y el mapa «Cómo encaja todo»
+     ============================================================ -->
+<section class="parte" id="cierre">
+<div class="contenedor">
+  <p class="parte__num">Cierre</p>
+  <h2>Ahora puedes explicar a Ana y a Beto</h2>
+
+  <div class="duo">
+    <div>
+      <h4>¿Por qué falló la curva de Beto?</h4>
+      <p>Su curva de grado 12 tenía 13 parámetros para 30 casos. Era tan flexible que copió la estática de su muestra (parte 2). Casi no tenía sesgo, pero su varianza era enorme: con otra muestra habría salido otra curva (parte 3). Su error de 0,35 era el del simulacro.</p>
+    </div>
+    <div>
+      <h4>¿Cómo debió elegir?</h4>
+      <p>Con validación cruzada dentro de sus 30 casos, habría visto que el grado 12 predice mal a los casos que quedan fuera (parte 4). Con muchas variables, habría usado Ridge o Lasso, con \(\lambda\) elegido de la misma manera (parte 6). Y habría informado su resultado con su incertidumbre (parte 5).</p>
+    </div>
+  </div>
+
+  <h3>Cómo encaja todo</h3>
+  <p>Las siete partes forman un solo procedimiento. Es el que seguirás en tu propio proyecto:</p>
+  <ol class="flujo lab--ancho">
+    <li class="flujo__paso"><b>1 · Plantear</b>Define el resultado \(Y\) y las variables \(X\). ¿Tienes la respuesta de casos pasados?<small>Parte 1: \(Y = f(X) + \epsilon\); supervisado o no supervisado.</small></li>
+    <li class="flujo__paso"><b>2 · Separar</b>Guarda un conjunto de prueba y no lo toques.<small>Parte 2: el error que importa es el de los casos nuevos.</small></li>
+    <li class="flujo__paso"><b>3 · Elegir</b>Dentro del entrenamiento, elige la flexibilidad o \(\lambda\) con validación cruzada.<small>Partes 3, 4 y 6: sesgo, varianza y castigo.</small></li>
+    <li class="flujo__paso"><b>4 · Medir</b>Reajusta con todo el entrenamiento y mide una sola vez con la prueba.<small>Partes 2 y 4: el examen real se rinde una vez.</small></li>
+    <li class="flujo__paso"><b>5 · Informar</b>Da el resultado con su incertidumbre.<small>Parte 5: bootstrap. Parte 7: predecir no es explicar.</small></li>
+  </ol>
+
+  <p><strong>Lo que viene.</strong> El 2 de diciembre, la práctica dirigida 2 aplica Lasso, Ridge y árboles en Python. Ahí verás el código de todo lo que hoy moviste con el mouse. Las clases del 5 y del 6 de diciembre siguen con Ridge y Lasso. Después empiezan los árboles y el <em>boosting</em>, donde el bootstrap vuelve a aparecer.</p>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 11: Ficha de repaso
+     Insumo:    todas las cajas «Recuerda» de la página
+     Resultado: una hoja de repaso que el JavaScript arma sola y que puedes imprimir
+     ============================================================ -->
+<section class="parte" id="ficha">
+<div class="contenedor ancho">
+  <p class="parte__num">Ficha de repaso</p>
+  <h2>Todo lo que debes recordar, en una sola vista</h2>
+  <p class="suave">Esta ficha copia todas las cajas «Recuerda» de la lección.</p>
+  <p><button class="boton" type="button" id="imprimir-ficha">Imprimir la ficha</button>
+     <button class="boton boton--hueco" type="button" id="borrar-avance" title="Borra los retos resueltos guardados en este navegador">Borrar mis respuestas</button></p>
+  <div class="ficha" id="ficha-contenido"></div>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 12: Glosario de símbolos y lecturas
+     Insumo:    la notación de las diapositivas ML2 y la bibliografía del curso
+     Resultado: una tabla para consultar cualquier símbolo y la lista de lecturas con sus páginas
+     ============================================================ -->
+<section class="parte" id="simbolos">
+<div class="contenedor">
+  <p class="parte__num">Consulta</p>
+  <h2>Glosario de símbolos</h2>
+  <p>Los símbolos nuevos de la clase ML2, en orden de aparición. Los de la clase ML1 están en el glosario de la <a href="leccion-01.html#simbolos">lección 1</a>.</p>
+  <div class="tabla-desliza"><table class="simbolos">
+    <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th></tr></thead>
+    <tbody>
+      <tr><td>\(Y,\ X\)</td><td>«ye», «equis»</td><td>El resultado que se predice; las variables que se conocen antes.</td></tr>
+      <tr><td>\(f,\ \hat f\)</td><td>«efe», «efe sombrero»</td><td>La relación verdadera; su estimación con datos.</td></tr>
+      <tr><td>\(\epsilon\)</td><td>«épsilon»</td><td>El error irreducible.</td></tr>
+      <tr><td>\(n,\ p\)</td><td>«ene», «pe»</td><td>El número de casos; el número de variables.</td></tr>
+      <tr><td>\(\tau\)</td><td>«tau»</td><td>El conjunto de entrenamiento, en la diap. 14.</td></tr>
+      <tr><td>MSE</td><td>«error cuadrático medio»</td><td>El promedio de los errores al cuadrado.</td></tr>
+      <tr><td>\((x_0, y_0)\)</td><td>«equis cero, ye cero»</td><td>Un caso de prueba, que el modelo no vio.</td></tr>
+      <tr><td>\(\operatorname{Var},\ \operatorname{Sesgo}\)</td><td>«varianza», «sesgo»</td><td>Cuánto cambia la predicción entre muestras; cuánto se aleja su promedio de la verdad. En inglés, <em>Bias</em>.</td></tr>
+      <tr><td>\(CV_{(K)}\)</td><td>«ce uve de ka»</td><td>El error de validación cruzada con K grupos.</td></tr>
+      <tr><td>LOOCV</td><td>«dejar uno fuera»</td><td>Validación cruzada con un caso por grupo.</td></tr>
+      <tr><td>\(\alpha,\ \hat\alpha,\ \hat\alpha^{*}\)</td><td>«alfa», «alfa sombrero», «alfa sombrero asterisco»</td><td>La fracción de menor riesgo; su estimación con la muestra; su estimación con una remuestra.</td></tr>
+      <tr><td>\(\sigma_X^2,\ \sigma_{XY}\)</td><td>«sigma cuadrado sub equis», «sigma sub equis ye»</td><td>Una varianza; una covarianza.</td></tr>
+      <tr><td>\(SE\)</td><td>«error estándar»</td><td>Cuánto cambia una estimación de una muestra a otra. En inglés, <em>standard error</em>.</td></tr>
+      <tr><td>\(B\)</td><td>«be»</td><td>El número de remuestras del bootstrap.</td></tr>
+      <tr><td>\(\beta_j,\ \hat\beta\)</td><td>«beta sub jota», «beta sombrero»</td><td>El coeficiente de la variable \(j\); los coeficientes estimados.</td></tr>
+      <tr><td>\(RSS\)</td><td>«erre ese ese»</td><td>La suma de los residuos al cuadrado.</td></tr>
+      <tr><td>\(\lambda\)</td><td>«lambda»</td><td>El precio del castigo en Ridge y Lasso.</td></tr>
+      <tr><td>\(\hat\beta^R_\lambda,\ \hat\beta^L_\lambda\)</td><td>«beta sombrero ridge», «beta sombrero lasso»</td><td>Los coeficientes de Ridge y de Lasso para un \(\lambda\) dado.</td></tr>
+      <tr><td>\(\lVert\beta\rVert_1,\ \lVert\beta\rVert_2\)</td><td>«norma uno», «norma dos»</td><td>La suma de los valores absolutos; la raíz de la suma de los cuadrados.</td></tr>
+      <tr><td>\(s\)</td><td>«ese»</td><td>El presupuesto: el tamaño máximo permitido para los coeficientes.</td></tr>
+      <tr><td>\(R^2\)</td><td>«erre cuadrado»</td><td>La parte de la variación del resultado que el modelo predice (lección 2).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="lecturas" style="margin-top:2em">Lecturas</h2>
+  <p>Las lecturas de esta unidad, con las secciones que corresponden a cada parte:</p>
+  <ul class="lecturas">
+    <li><strong>James, G., Witten, D., Hastie, T., Tibshirani, R. y Taylor, J. (2023).</strong> <em>An Introduction to Statistical Learning with Applications in Python</em>. Springer. Sec. 2.1 (págs. 15–27; supervisado y no supervisado en la pág. 25) y 2.2 (desde la pág. 27; sesgo y varianza desde la pág. 31). Sec. 5.1 (págs. 202–211): validación cruzada. Sec. 5.2 (desde la pág. 212): bootstrap. Sec. 6.2 (págs. 240–253): Ridge, Lasso y la elección de \(\lambda\). <span class="suave">Partes 1 a 6.</span></li>
+    <li><strong>Coronado, P. (2026).</strong> <em>Machine Learning para las Ciencias Sociales: con aplicaciones en Python</em> (Material de Enseñanza n.º 16). Departamento de Economía, PUCP. Cap. 3 (págs. 35–50): marco del aprendizaje supervisado, error de generalización, sesgo y varianza, validación cruzada y bootstrap. Cap. 4 (págs. 51–69): Ridge, Lasso, elección del parámetro de ajuste y Lasso logístico. <span class="suave">Partes 1 a 6.</span></li>
+    <li><strong>Mullainathan, S. y Spiess, J. (2017).</strong> Machine Learning: An Applied Econometric Approach. <em>Journal of Economic Perspectives</em>, 31(2), 87–106. La tabla 1 es la del laboratorio 8. <span class="suave">Parte 7.</span></li>
+    <li><strong>Derenoncourt, E. (2019).</strong> Can you move to opportunity? Evidence from the Great Migration. Documento de trabajo (versión del 25 de enero de 2019, la que muestra la clase). Publicado después en <em>American Economic Review</em>, 112(2), 2022. <span class="suave">Parte 7.</span></li>
+    <li><strong>Ward, M. D., Greenhill, B. D. y Bakke, K. M. (2010).</strong> The perils of policy by p-value: Predicting civil conflicts. <em>Journal of Peace Research</em>, 47(4). Lectura del sílabo para esta unidad; las diapositivas no la tratan.</li>
+  </ul>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 13: Créditos y autorías
+     Insumo:    todas las fuentes usadas en la lección
+     Resultado: quién hizo cada material, qué se tomó de cada uno y bajo qué condiciones
+     ============================================================ -->
+<section class="parte" id="creditos">
+<div class="contenedor">
+  <p class="parte__num">Créditos</p>
+  <h2>Créditos y autorías</h2>
+  <p>Esta página es un material de estudio. No reemplaza a la clase ni a sus lecturas: las explica con otras palabras, con ejemplos y con laboratorios. No reproduce las diapositivas ni sus figuras; cita sus números para que las consultes.</p>
+
+  <h3>Material del curso: la base de esta lección</h3>
+  <ul class="lecturas">
+    <li><strong>Pavel Coronado Castellanos</strong>, profesor del curso «Introducción a Machine Learning para Ciencias Sociales», Diplomatura en Ciencia de Datos para las Ciencias Sociales y la Gestión Pública, Facultad de Ciencias Sociales, Pontificia Universidad Católica del Perú (PUCP), 2026. Asistente del curso: Anderson Águila.</li>
+    <li>Coronado, P. (2026). <em>Aprendizaje Estadístico</em> (diapositivas ML2, 28 de noviembre de 2026). PUCP · QLAB. La secuencia de temas, las definiciones y los ejemplos de esta lección siguen estas diapositivas.</li>
+    <li>Coronado, P. (2026). <em>Machine Learning para las Ciencias Sociales: con aplicaciones en Python</em> (Material de Enseñanza n.º 16). Departamento de Economía, PUCP. Caps. 3 y 4.</li>
+    <li>Sílabo del curso (2026): unidad «Supervised Learning: modelos lineales», con su cronograma y sus lecturas.</li>
+    <li>QLAB, Laboratorio de Inteligencia Artificial y Métodos Computacionales en Ciencias Sociales, PUCP.</li>
+  </ul>
+
+  <h3>Ejemplos de la clase y su autoría original</h3>
+  <div class="tabla-desliza">
+  <table class="datos">
+    <thead><tr><th>Ejemplo en esta página</th><th>Dónde aparece en la clase</th><th>Autoría original</th></tr></thead>
+    <tbody>
+      <tr><td>Marco \(Y = f(X) + \epsilon\), conjuntos de entrenamiento y de prueba, MSE</td><td>ML2, diap. 1, 14 y 15</td><td>James, Witten, Hastie, Tibshirani y Taylor (2023), secs. 2.1 y 2.2</td></tr>
+      <tr><td>Flores iris; peso y altura (laboratorio 1); rostros y sus componentes</td><td>ML2, diap. 3, 4, 8 y 9</td><td>Murphy (2012), figuras 1.3, 1.4, 1.8 y 1.10</td></tr>
+      <tr><td>Dígitos escritos a mano</td><td>ML2, diap. 5</td><td>Hastie, Tibshirani y Friedman (2009), figura 1.2</td></tr>
+      <tr><td>Melanomas; estructura de proteínas</td><td>ML2, diap. 6 y 7</td><td>Bishop y Bishop (2024); Jumper y otros (2021), modelo AlphaFold</td></tr>
+      <tr><td>Mapa de dígitos (UMAP)</td><td>ML2, diap. 11 a 13</td><td>McInnes, Healy y Melville (2018)</td></tr>
+      <tr><td>Tres relaciones y su error según la flexibilidad (laboratorio 2)</td><td>ML2, diap. 16 a 18</td><td>James y otros (2023), figuras 2.9, 2.10 y 2.11. Las funciones del laboratorio son propias</td></tr>
+      <tr><td>Descomposición en sesgo y varianza (laboratorio 3)</td><td>ML2, diap. 19 a 21</td><td>James y otros (2023), figura 2.12; Hastie, Tibshirani y Friedman (2009), figura 7.1</td></tr>
+      <tr><td>Doble descenso</td><td>ML2, diap. 22</td><td>Nakkiran, Kaplun, Bansal, Yang, Barak y Sutskever (2019)</td></tr>
+      <tr><td>Conjunto de validación, dejar uno fuera y K grupos (laboratorio 4)</td><td>ML2, diap. 23 a 30</td><td>James y otros (2023), sec. 5.1 y figuras 5.1 a 5.6 (datos <em>Auto</em>)</td></tr>
+      <tr><td>Bootstrap y el ejemplo de las dos inversiones (laboratorio 5)</td><td>ML2, diap. 31 a 34</td><td>James y otros (2023), sec. 5.2 y figuras 5.9 a 5.11; el método es de Efron (1979)</td></tr>
+      <tr><td>Ridge, Lasso y la elección de \(\lambda\) (laboratorio 6)</td><td>ML2, diap. 35 a 38 y 40 a 44</td><td>James y otros (2023), sec. 6.2 y figuras 6.4 a 6.6, 6.8, 6.9, 6.12 y 6.13 (datos <em>Credit</em>). Ridge: Hoerl y Kennard (1970). Lasso: Tibshirani (1996)</td></tr>
+      <tr><td>El rombo y el círculo (laboratorio 7)</td><td>ML2, diap. 39</td><td>James y otros (2023), figura 6.7</td></tr>
+      <tr><td>Precios de viviendas (laboratorio 8)</td><td>ML2, diap. 45 y 46</td><td>Mullainathan y Spiess (2017), tabla 1</td></tr>
+      <tr><td>Predicción de la Gran Migración</td><td>ML2, diap. 47 a 49</td><td>Derenoncourt (2019)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="nota-pie">La diap. 10 muestra rostros generados por un modelo, sin fuente indicada. Las diapositivas rotulan como «Aprendizaje supervisado» algunos ejemplos no supervisados (diap. 8 y 11 a 13).</p>
+
+  <h3>Ejemplos propios de esta página</h3>
+  <p>Son de Diego Sime y Claude Code: Ana y Beto, el simulacro de examen, la radio (melodía y estática), las dos balanzas, el equipo que se turna, el ánfora con fichas y el presupuesto para los coeficientes. También los tres «mundos» simulados, las 120 personas del laboratorio 1, los datos de 40 casos y 20 variables del laboratorio 6, la vista en 3D y el gráfico del presupuesto del laboratorio 7, los retos y las cajas «Puente con la filosofía».</p>
+
+  <h3>Datos y verificación</h3>
+  <p>Los laboratorios 1 a 7 usan datos simulados en tu navegador, con una semilla fija. Por eso los números del texto coinciden con los del gráfico hasta que pulsas «Otra muestra». No son datos reales del SIS ni de ninguna entidad. El laboratorio 8 usa las cifras publicadas en la tabla 1 de Mullainathan y Spiess (2017). Los cálculos de la página (ajuste de polinomios, Ridge, Lasso, \(\hat\alpha\) y los mínimos del laboratorio 7) se compararon en Python con NumPy, SciPy y scikit-learn.</p>
+
+  <h3>Otras obras citadas</h3>
+  <ul class="lecturas">
+    <li>Bishop, C. M. y Bishop, H. (2024). <em>Deep Learning: Foundations and Concepts</em>. Springer.</li>
+    <li>Borges, J. L. (1944). «Funes el memorioso», en <em>Ficciones</em>. Sur.</li>
+    <li>Efron, B. (1979). Bootstrap Methods: Another Look at the Jackknife. <em>The Annals of Statistics</em>, 7(1), 1–26.</li>
+    <li>Hastie, T., Tibshirani, R. y Friedman, J. (2009). <em>The Elements of Statistical Learning</em> (2.ª ed.). Springer.</li>
+    <li>Hoerl, A. E. y Kennard, R. W. (1970). Ridge Regression: Biased Estimation for Nonorthogonal Problems. <em>Technometrics</em>, 12(1), 55–67.</li>
+    <li>Jumper, J. y otros (2021). Highly accurate protein structure prediction with AlphaFold. <em>Nature</em>, 596, 583–589.</li>
+    <li>McInnes, L., Healy, J. y Melville, J. (2018). UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction. arXiv:1802.03426.</li>
+    <li>Murphy, K. P. (2012). <em>Machine Learning: A Probabilistic Perspective</em>. MIT Press.</li>
+    <li>Nakkiran, P., Kaplun, G., Bansal, Y., Yang, T., Barak, B. y Sutskever, I. (2019). Deep Double Descent: Where Bigger Models and More Data Hurt. arXiv:1912.02292.</li>
+    <li>Popper, K. R. (1959). <em>The Logic of Scientific Discovery</em>. Hutchinson.</li>
+    <li>Tibshirani, R. (1996). Regression Shrinkage and Selection via the Lasso. <em>Journal of the Royal Statistical Society, Series B</em>, 58(1), 267–288.</li>
+  </ul>
+  <p class="nota-pie">Las lecturas del curso están en la sección <a href="#lecturas">Lecturas</a>.</p>
+
+  <h3>Herramientas</h3>
+  <p>Fórmulas: <a href="https://katex.org/">KaTeX</a> (Khan Academy y colaboradores, licencia MIT). Tipografías: Newsreader (Production Type) y Schibsted Grotesk (Schibsted), licencia SIL Open Font License, vía Google Fonts. Gráficos: JavaScript propio, sin otras librerías.</p>
+
+  <h3>Elaboración y licencia</h3>
+  <p>Texto, diseño, laboratorios y código: Diego Sime con Claude Code (Anthropic), noviembre de 2026. La licencia MIT del repositorio cubre solo el código y el texto propios. Las diapositivas, el manual, las lecturas y las demás obras citadas pertenecen a sus autores y no se reproducen aquí.</p>
+</div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="contenedor">
+    <p>Aprendizaje de Machine Learning · Material de estudio basado en las clases del <strong>prof. Pavel Coronado Castellanos</strong> (curso «Introducción a Machine Learning para Ciencias Sociales», Diplomatura en Ciencia de Datos para las Ciencias Sociales y la Gestión Pública, PUCP, 2026). Texto en lenguaje simple, según el estándar ASD-STE100 adaptado al español.</p>
+    <p>Elaborado por Diego Sime con Claude Code · <a href="#creditos">Créditos y autorías</a> · <a href="leccion-01.html">Lección 1</a> · <a href="leccion-02.html">Lección 2</a> · <a href="index.html">Volver al curso</a> · <a href="https://github.com/diegosimemirror/aprendizaje_ML">Código en GitHub</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

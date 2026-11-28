@@ -13,6 +13,7 @@ Cada lección va **del problema a la fórmula** y **del código a la idea**: una
 |---|---|---|---|
 | Machine Learning | 1 | Cómo aprende una máquina: cálculo, optimización y probabilidad (clase ML1) | `leccion-01.html` |
 | Machine Learning | 2 | Del cuaderno al modelo: práctica dirigida 1 (descenso de gradiente, limpieza, clasificación y regresión) | `leccion-02.html` |
+| Machine Learning | 3 | Aprender sin memorizar: sobreajuste, sesgo y varianza, validación cruzada, bootstrap, Ridge y Lasso (clase ML2) | `leccion-03.html` |
 | Econometría | 1 | De una pregunta a una estimación con incertidumbre (clase 1) | `econometria-01.html` |
 
 ## Estructura
@@ -21,10 +22,12 @@ Cada lección va **del problema a la fórmula** y **del código a la idea**: una
 index.html                       portada con los dos cursos
 leccion-01.html                  lección 1 de ML (usa recursos/leccion-01.js)
 leccion-02.html                  lección 2 de ML
+leccion-03.html                  lección 3 de ML
 econometria-01.html              clase 1 de econometría
 recursos/estilos.css             aspecto de todas las páginas
 recursos/comun.js                herramientas compartidas desde la lección 2: gráficos, 3D, retos, fórmulas
 recursos/leccion-02.js           laboratorios de la lección 2
+recursos/leccion-03.js           laboratorios de la lección 3 (simulan sus datos en el navegador, con semilla fija)
 recursos/econometria-01.js       laboratorios de la clase 1 de econometría
 recursos/datos-*.js              datos de los laboratorios, calculados en Python con las bases de cada clase
 ```
@@ -41,15 +44,15 @@ GitHub Pages publica la rama `main` desde la raíz: <https://diegosimemirror.git
 
 ## Autoría y créditos
 
-**Machine Learning.** Material del prof. **Pavel Coronado Castellanos** (Facultad de Ciencias Sociales, PUCP, 2026; asistente: Anderson Águila): diapositivas *ML1* e *Intro ML* (Departamento de Economía y QLAB, PUCP); cuadernos y bases de la práctica dirigida 1 (25-11-2026); y Coronado, P. (2026), *Machine Learning para las Ciencias Sociales: con aplicaciones en Python* (Material de Enseñanza n.º 16, Departamento de Economía, PUCP).
+**Machine Learning.** Material del prof. **Pavel Coronado Castellanos** (Facultad de Ciencias Sociales, PUCP, 2026; asistente: Anderson Águila): diapositivas *ML1*, *Intro ML* y *ML2 · Aprendizaje estadístico* (Departamento de Economía y QLAB, PUCP); cuadernos y bases de la práctica dirigida 1 (25-11-2026); y Coronado, P. (2026), *Machine Learning para las Ciencias Sociales: con aplicaciones en Python* (Material de Enseñanza n.º 16, Departamento de Economía, PUCP).
 
 **Econometría.** Material del prof. **Alfonso Rodríguez** (QLAB–PUCP, 2026): diapositivas de la clase 1, módulos 1 y 2 y el archivo `Modulo2.do`; estudios de Amaya, Cozzubo, Cueto y Hernández (2021), Yamada (2007) y Bernal, Costa y Ritter (CIES); ENAHO 2023, módulo 500 (INEI).
 
-**Autoría original de los ejemplos.** Deisenroth, Faisal y Ong (2020), ejemplo 7.1; Goldberger (1991), figura 5.1; Angrist y Pischke (2009), figura 3.1.1; Breiman (2001); Mitchell (1997); datos *Advertising* de James, Witten, Hastie y Tibshirani. La lista completa está en la sección «Créditos y autorías» de cada lección.
+**Autoría original de los ejemplos.** Deisenroth, Faisal y Ong (2020), ejemplo 7.1; Goldberger (1991), figura 5.1; Angrist y Pischke (2009), figura 3.1.1; Breiman (2001); Mitchell (1997); datos *Advertising* de James, Witten, Hastie y Tibshirani; James y otros (2023), figuras 2.9–2.12, 5.1–5.11 y 6.4–6.13; Murphy (2012); Hastie, Tibshirani y Friedman (2009); Nakkiran y otros (2019); Mullainathan y Spiess (2017), tabla 1; Derenoncourt (2019). La lista completa está en la sección «Créditos y autorías» de cada lección.
 
 **Lecturas.** James, Witten, Hastie, Tibshirani y Taylor (2023), *An Introduction to Statistical Learning with Applications in Python*; Deisenroth, Faisal y Ong (2020), *Mathematics for Machine Learning*; Breiman (2001); Athey e Imbens (2019).
 
-**Datos.** SIS, Plataforma Nacional de Datos Abiertos (porcentajes preliminares propios); bases de práctica de los cursos (no son cifras oficiales); ENAHO 2023 del INEI (cálculos propios, sin factor de expansión).
+**Datos.** SIS, Plataforma Nacional de Datos Abiertos (porcentajes preliminares propios); bases de práctica de los cursos (no son cifras oficiales); ENAHO 2023 del INEI (cálculos propios, sin factor de expansión); simulaciones propias con semilla fija (lección 3).
 
 **Herramientas.** KaTeX (licencia MIT); tipografías Newsreader y Schibsted Grotesk (SIL Open Font License).
 
