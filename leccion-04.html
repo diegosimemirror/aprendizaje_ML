@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elegir el modelo con código · Lección 4</title>
+<meta name="description" content="Lección interactiva de la práctica dirigida 2: la simulación del sesgo y la varianza, la validación cruzada y Ridge y Lasso en Python con la base Hitters, cada línea con su idea y su equivalente en Excel.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3 Q8 16 15 3' fill='none' stroke='%234338ca' stroke-width='2.2'/%3E%3Ccircle cx='11' cy='8.6' r='2' fill='%23d97706'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="recursos/estilos.css">
+<script>try{var t=localStorage.getItem('aprendizaje-ml-tema');if(t)document.documentElement.setAttribute('data-tema',t);}catch(e){}</script>
+<!-- Herramientas compartidas, datos calculados con los cuadernos de la práctica y laboratorios de esta lección. -->
+<script defer src="recursos/comun.js"></script>
+<script defer src="recursos/datos-leccion-04.js"></script>
+<script defer src="recursos/leccion-04.js"></script>
+</head>
+<body data-leccion="leccion-04">
+
+<!-- ============================================================
+     PROCESO 1: Barra superior
+     Insumo:    partes de la lección
+     Resultado: índice fijo, contador de retos, tema y avance de lectura
+     ============================================================ -->
+<header class="barra">
+  <div class="barra__fila">
+    <a class="barra__curso" href="index.html">Aprendizaje de ML</a>
+    <nav class="barra__partes" aria-label="Partes de la lección">
+      <a href="#p0">Inicio</a>
+      <a href="#p1">1 · Simular</a>
+      <a href="#p2">2 · Validar</a>
+      <a href="#p3">3 · Ridge y Lasso</a>
+      <a href="#p4">4 · Misma cancha</a>
+      <a href="#cierre">Cierre</a>
+      <a href="#ficha">Ficha</a>
+      <a href="#creditos">Créditos</a>
+    </nav>
+    <span class="barra__retos" id="contador-retos" title="Retos resueltos">0 retos</span>
+    <button class="barra__tema" id="boton-tema" type="button" aria-label="Cambiar entre modo claro y oscuro">◐</button>
+  </div>
+  <div class="barra__avance" id="avance"></div>
+</header>
+
+<main>
+
+<!-- ============================================================
+     PROCESO 2: Portada y parte 0
+     Insumo:    los dos errores con que termina el cuaderno 3 (Ridge 132 394; Lasso 130 797)
+     Resultado: el problema de la lección y el mapa de los tres cuadernos
+     ============================================================ -->
+<section class="contenedor" id="p0">
+  <div class="portada">
+    <p class="portada__etiqueta">Lección 4 · Machine Learning para las Ciencias Sociales</p>
+    <h1>Elegir el modelo con código</h1>
+    <p class="portada__sub">En la lección 3 moviste las ideas con el mouse. En la práctica dirigida 2 las escribiste en Python. Esta lección une las dos: cada línea de código, con su idea de la lección 3 y su equivalente en Excel.</p>
+    <div class="portada__datos">
+      <span>Práctica dirigida 2 (PD2), 2 de diciembre de 2026</span>
+      <span>Prof. Pavel Coronado (PUCP · QLAB)</span>
+      <span>Tres cuadernos de Python y la base Hitters</span>
+      <span>Lectura activa: 75 a 100 minutos</span>
+    </div>
+  </div>
+
+  <aside class="caja caja--autoria" aria-labelledby="titulo-autoria">
+    <p class="caja__titulo" id="titulo-autoria">Autoría y fuentes</p>
+    <p>Esta lección se basa en los materiales de la <strong>práctica dirigida 2</strong> del curso «Introducción a Machine Learning para Ciencias Sociales» del <strong>prof. Pavel Coronado Castellanos</strong> (Diplomatura de la Facultad de Ciencias Sociales, PUCP, 2026; asistente del curso: Anderson Águila): los cuadernos <em>1_sesgo_varianza</em>, <em>2_metodos_remuestreo</em> y <em>3_regularizacion_ridge_lasso</em>, y la base <em>Hitters.csv</em>.</p>
+    <p>El cuaderno 3 sigue el laboratorio 6.5.2 de James, Witten, Hastie, Tibshirani y Taylor, <em>An Introduction to Statistical Learning with Applications in Python</em>. La base Hitters viene de la biblioteca StatLib (Universidad Carnegie Mellon) y se distribuye con ese libro.</p>
+    <p>Texto, laboratorios y código de esta página: <strong>Diego Sime con Claude Code</strong>, como material de estudio. Los números se recalcularon en Python con los mismos cuadernos y semillas. Los errores son nuestros. <a href="#creditos">Ver todos los créditos</a>.</p>
+  </aside>
+
+  <h2 style="margin-top:1.2em">Dos números al final del cuaderno 3</h2>
+  <p>La base Hitters tiene 322 beisbolistas de las Grandes Ligas de Estados Unidos: sus estadísticas de 1986, las de toda su carrera y su salario de 1987. El cuaderno 3 predice el salario con dos métodos de la <a href="leccion-03.html#p6">lección 3</a> y termina con su error en casos nuevos:</p>
+  <ul>
+    <li><strong>Ridge</strong>: error cuadrático medio de prueba de <strong>132 393,84</strong>.</li>
+    <li><strong>Lasso</strong>: error cuadrático medio de prueba de <strong>130 797,29</strong>.</li>
+  </ul>
+
+  <aside class="caja caja--reto" data-reto="0.1">
+    <p class="caja__titulo">Reto 0.1 · Antes de empezar</p>
+    <p>¿Lasso predice mejor que Ridge en esta base?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira con qué jugadores se midió cada error: la celda 38 aparta el 25 % con la semilla 1; la celda 45, el 20 % con la semilla 42.">Sí: su error es menor</button>
+      <button class="opcion" type="button" data-correcta>No se puede saber: cada error se midió con jugadores distintos</button>
+      <button class="opcion" type="button" data-pista="La diferencia es de 1 597. Pero antes de mirar el tamaño, pregúntate si la comparación es justa.">No: la diferencia es muy pequeña</button>
+    </div>
+    <p class="respuesta">Correcto. Ridge se probó con 66 jugadores (25 %, semilla 1) y Lasso con 53 (20 %, semilla 42); solo 14 están en los dos grupos de prueba. Es como comparar a dos estudiantes que rindieron exámenes distintos. Con los mismos 53 jugadores de Lasso, Ridge comete un error de <strong>127 295</strong>: menor que el de Lasso. La parte 4 lo repite con 200 particiones.</p>
+  </aside>
+
+  <p><strong>¿Y qué quiere decir un error de 130 797?</strong> El salario está en miles de dólares. Por eso el error cuadrático está en «miles de dólares al cuadrado», una unidad que nadie imagina. Su raíz vuelve a la unidad del salario: \(\sqrt{130\,797} \approx 362\). El modelo se equivoca, típicamente, en unos US$ 362 000, cuando el salario promedio es de US$ 536 000. Si predijera siempre el promedio, se equivocaría en unos US$ 427 000 con esos mismos jugadores.</p>
+
+  <h3>El recorrido de la práctica</h3>
+  <p>Los tres cuadernos llevan a Python las partes 2 a 6 de la lección 3, en este orden:</p>
+  <ol class="flujo lab--ancho">
+    <li class="flujo__paso"><b>1 · Simular</b>Ver la U del error con datos inventados.<small>Cuaderno 1. Lección 3, partes 2 y 3: sesgo y varianza.</small></li>
+    <li class="flujo__paso"><b>2 · Conocer la base</b>Explorar Hitters y limpiarla.<small>Cuadernos 2 y 3. Lección 2, parte 2.</small></li>
+    <li class="flujo__paso"><b>3 · Validar</b>Elegir la flexibilidad sin tocar la prueba.<small>Cuaderno 2. Lección 3, parte 4.</small></li>
+    <li class="flujo__paso"><b>4 · Castigar</b>Ridge y Lasso con las 19 variables.<small>Cuaderno 3. Lección 3, parte 6.</small></li>
+    <li class="flujo__paso"><b>5 · Comparar</b>Medir a todos con los mismos jugadores.<small>Parte 4 de esta lección: un agregado propio.</small></li>
+  </ol>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 0 · Inicio">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Dos errores de prueba solo se comparan si se midieron con los mismos casos.</li>
+      <li>La raíz del error cuadrático medio (RMSE) vuelve a la unidad del resultado: \(\sqrt{130\,797} \approx 362\) miles de dólares.</li>
+    </ul>
+  </aside>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 3: Parte 1. La simulación del sesgo y la varianza (cuaderno 1)
+     Insumo:    y = sen(2πx) + ruido; 150 muestras de 25 puntos; 2 000 puntos de prueba; df de 2 a 24
+     Resultado: código ↔ idea ↔ Excel, laboratorio con las 150 simulaciones y retos
+     ============================================================ -->
+<section class="parte" id="p1">
+<div class="contenedor">
+  <p class="parte__num">Parte 1 · Cuaderno 1</p>
+  <h2>Simular para ver la U</h2>
+  <p class="parte__pregunta">¿Cómo se fabrica en Python el gráfico del sesgo y la varianza?</p>
+
+  <p>En la lección 3 viste la U del error de prueba y su partición en sesgo y varianza. El cuaderno 1 la produce desde cero. <strong>¿Por qué simular, en lugar de usar datos reales?</strong> Porque en una simulación tú escribes la verdad: \(f(x) = \operatorname{sen}(2\pi x)\). Con datos reales nadie conoce \(f\), y sin ella no se puede medir el sesgo. Simular es como un simulacro de evacuación: tú pones el incendio, así que sabes dónde está.</p>
+
+  <h3>El código, proceso por proceso</h3>
+  <div class="tabla-desliza"><table class="datos mapa-procesos">
+    <thead><tr><th>N.º</th><th>Proceso</th><th>Insumo</th><th>Método</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Configurar</td><td>Las reglas del experimento</td><td>Semilla 42; 150 simulaciones; 25 casos; ruido 0,65</td><td>Un experimento que da siempre lo mismo</td></tr>
+      <tr><td>2</td><td>Generar datos</td><td>La onda \(\operatorname{sen}(2\pi x)\)</td><td>Función <code>generar_datos(n)</code></td><td>\(n\) pares \((x, y)\) con ruido</td></tr>
+      <tr><td>3</td><td>Ajustar un modelo</td><td>Una muestra y un df</td><td>Función <code>ajustar_spline</code></td><td>Una curva que predice \(y\)</td></tr>
+      <tr><td>4</td><td>Simular</td><td>150 muestras y 23 valores de df</td><td>Dos bucles <code>for</code></td><td>Una tabla de 3 450 filas con dos errores</td></tr>
+      <tr><td>5</td><td>Resumir</td><td>La tabla de 3 450 filas</td><td><code>groupby('df').mean()</code></td><td>23 filas: el error promedio de cada df</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>El modelo del cuaderno es un <strong>spline de suavizado</strong>: una curva flexible cuya complejidad se mide en <strong>grados de libertad</strong> (df, por <em>degrees of freedom</em>). Con df = 2 es una recta. Con df cerca de 25 pasa por casi todos los puntos. Es el mismo papel que tuvo el grado del polinomio en la lección 3. El cuaderno advierte que no hace falta entender el detalle de <code>ajustar_spline</code>; el recuadro «Para saber más» de esta parte cuenta lo esencial.</p>
+
+  <pre class="codigo" data-lenguaje="Python"><span class="com"># PROCESO 2: Generar datos (cuaderno 1, celda 4)
+# Insumo:    n, la cantidad de casos | Resultado: x e y, dos listas de n números</span>
+def generar_datos(n):
+    x = rng.uniform(0, 1, n)                                   <span class="com"># Antes: nada | Después: n números al azar entre 0 y 1</span>
+    y = funcion_verdadera(x) + rng.normal(0, DESV_RUIDO, n)    <span class="com"># la onda más un ruido con desviación 0,65</span>
+    return x, y
+
+<span class="com"># PROCESO 4: Simular (celda 15)</span>
+for i in range(N_SIMULACIONES):                    <span class="com"># 150 veces</span>
+    x_ent, y_ent = generar_datos(N_ENTRENAMIENTO)  <span class="com"># Antes: la muestra anterior | Después: 25 casos nuevos</span>
+    for df in RANGO_DF:                            <span class="com"># 23 modelos por muestra: df = 2, 3, …, 24</span>
+        modelo = ajustar_spline(x_ent, y_ent, df)
+        resultados.append({'simulacion': i + 1, 'df': df,
+                           'error_entrenamiento': mse(y_ent, modelo(x_ent)),     <span class="com"># con los 25 casos que vio</span>
+                           'error_prueba': mse(y_prueba, modelo(x_prueba))})    <span class="com"># con los 2 000 que no vio</span>
+<span class="com"># Antes: lista vacía | Después: 150 × 23 = 3 450 filas</span>
+
+<span class="com"># PROCESO 5: Resumir (celda 20)</span>
+resumen = resultados_df.groupby('df')[['error_entrenamiento', 'error_prueba']].mean()
+<span class="com"># Antes: 3 450 filas | Después: 23 filas, una por df, con el promedio de las 150 simulaciones</span></pre>
+
+  <div class="tabla-desliza"><table class="datos traduccion">
+    <thead><tr><th>Línea de Python</th><th>Idea de la lección 3</th><th>En Excel sería…</th></tr></thead>
+    <tbody>
+      <tr><td><code>rng = np.random.default_rng(42)</code></td><td>Una semilla fija: la misma simulación cada vez</td><td>Pegar como valores los números de <code>ALEATORIO()</code> para que no cambien</td></tr>
+      <tr><td><code>rng.normal(0, 0.65, n)</code></td><td>El ruido \(\epsilon\) de \(Y = f(X) + \epsilon\) (parte 1)</td><td><code>=INV.NORM(ALEATORIO(); 0; 0,65)</code></td></tr>
+      <tr><td>Los dos <code>for</code></td><td>Repetir el estudio con muestras nuevas (parte 3)</td><td>Una tabla de 3 450 filas: una por simulación y df</td></tr>
+      <tr><td><code>mse(y, modelo(x))</code></td><td>El error cuadrático medio (parte 2)</td><td><code>=SUMAXMENOSY2(B2:B26; C2:C26)/25</code></td></tr>
+      <tr><td><code>groupby('df').mean()</code></td><td>El promedio de muchas muestras: la \(E(\cdot)\) de la fórmula</td><td>Una tabla dinámica: df en filas, promedio de los errores en valores</td></tr>
+    </tbody>
+  </table></div>
+
+  <figure class="lab lab--ancho" id="demo-sim">
+    <p class="lab__titulo">Laboratorio 1 · Las 150 simulaciones del cuaderno</p>
+    <p class="lab__guia">A la izquierda, la muestra de ejemplo de la celda 5 (25 puntos), la onda verdadera y el spline con el df que elijas. A la derecha, el error de las 150 simulaciones: líneas delgadas, una por simulación; gruesas, el promedio. Como en el cuaderno, el eje llega hasta 1,25.</p>
+    <div class="lab__controles" role="group" aria-label="Qué mostrar a la derecha" style="margin-top:0">
+      <button class="boton boton--hueco" type="button" data-vista="errores" aria-pressed="true">Errores (celda 19)</button>
+      <button class="boton boton--hueco" type="button" data-vista="piezas" aria-pressed="false">Sus tres piezas (celda 23)</button>
+    </div>
+    <div class="lab__dos" style="margin-top:10px">
+      <canvas id="sim-ajuste" aria-label="Muestra de ejemplo, onda verdadera y spline ajustado"></canvas>
+      <canvas id="sim-error" aria-label="Errores de entrenamiento y de prueba de las 150 simulaciones según el df"></canvas>
+    </div>
+    <div class="leyenda" id="sim-leyenda"></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="sim-df">df =</label><input type="range" id="sim-df" min="2" max="24" step="1" value="2"><output id="sim-df-out">2</output></div>
+    </div>
+    <p class="lab__lectura" id="sim-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="1.1">
+    <p class="caja__titulo">Reto 1.1</p>
+    <p>Pon df = 22. En la muestra de ejemplo, el error de entrenamiento es 0,004 y el de prueba es 1,377. ¿Qué pasó?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Un error de entrenamiento casi cero no es buena noticia si el de prueba es alto.">El modelo es excelente: casi no se equivoca</button>
+      <button class="opcion" type="button" data-correcta>Sobreajuste: la curva pasa por sus 25 puntos y copia su ruido</button>
+      <button class="opcion" type="button" data-pista="Con df = 22 la curva es muy flexible, no rígida. Mira cómo se dobla.">Subajuste: la curva es demasiado rígida</button>
+    </div>
+    <p class="respuesta">Correcto. La curva sube y baja para tocar cada punto, también los desviados por el ruido. Con casos nuevos, ese ruido es otro y la curva falla: 1,377 es más del triple del piso de 0,4225. Es Beto, el de la lección 3.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="1.2">
+    <p class="caja__titulo">Reto 1.2</p>
+    <p>En el óptimo (df = 5), el error de prueba promedio es 0,5256 y el piso irreducible es 0,4225. ¿Qué son los 0,10 que sobran?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="El ruido ya está en el piso de 0,4225. Lo que sobra es lo que el modelo agrega.">Más ruido de los datos</button>
+      <button class="opcion" type="button" data-correcta>El sesgo al cuadrado más la varianza del modelo</button>
+      <button class="opcion" type="button" data-pista="Los 2 000 puntos de prueba son los mismos para todos los modelos; no explican la diferencia entre ellos.">Un error del conjunto de prueba</button>
+    </div>
+    <p class="respuesta">Correcto. Pulsa «Sus tres piezas» con df = 5: sesgo² 0,0094 + varianza 0,0956 + irreducible 0,4225 = 0,5275. La simulación da 0,5256: casi lo mismo. La celda 24 lo dice así: «la fórmula del inicio se cumple». En el óptimo, casi todo lo que sobra es varianza.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="1.3">
+    <p class="caja__titulo">Reto 1.3</p>
+    <p>Lleva df a 24. El promedio de prueba se sale del gráfico: vale 31,99. Pero la mediana de las 150 simulaciones es 4,12. ¿Por qué son tan distintos?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-correcta>Unas pocas simulaciones explotan y arrastran el promedio</button>
+      <button class="opcion" type="button" data-pista="La mediana y el promedio usan las mismas 150 simulaciones.">La mediana usa menos simulaciones</button>
+      <button class="opcion" type="button" data-pista="El ruido es el mismo para todos los df.">Con df alto hay más ruido</button>
+    </div>
+    <p class="respuesta">Correcto. En una de las 150 simulaciones, el error de prueba llega a 1 697: la curva hace una oscilación enorme fuera del rango de sus puntos. Un solo caso así sube el promedio en más de 11. La celda 21 lo advierte: «algunos modelos muy complejos hacen oscilaciones enormes y elevan el promedio». Es la lección 1, parte 1: la media es sensible a los extremos y la mediana no.</p>
+  </aside>
+
+  <p class="util">simular sirve para comprobar que entiendes un método antes de usarlo con datos reales. Lo mismo hizo el cuaderno 1 de la práctica dirigida 1: probó el descenso de gradiente en un terreno con respuesta conocida. En tu proyecto del SIS no conocerás la verdad; por eso conviene ver primero cómo se comporta el modelo donde sí la conoces.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 1 · Simular">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Se simula para conocer la verdad \(f\) y poder medir el sesgo.</li>
+      <li>Fija la semilla (<code>default_rng(42)</code>): la simulación da siempre lo mismo y otros pueden repetirla.</li>
+      <li>Dos bucles <code>for</code> arman la tabla larga (3 450 filas); <code>groupby().mean()</code> la resume, como una tabla dinámica.</li>
+      <li>En el cuaderno, el óptimo es df = 5: error de prueba 0,5256 frente a un piso de 0,4225.</li>
+      <li>El promedio de muchas simulaciones se infla con pocos casos extremos: compáralo con la mediana.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \underbrace{E\big(y_0 - \hat f(x_0)\big)^2}_{\text{error de prueba}} = \underbrace{\big[E\hat f(x_0) - f(x_0)\big]^2}_{\text{sesgo}^2} + \underbrace{E\big[\hat f(x_0) - E\hat f(x_0)\big]^2}_{\text{varianza}} + \underbrace{\sigma^2}_{\text{irreducible}} \]</div>
+    <p class="lee">el error de prueba esperado es la distancia al cuadrado entre la curva promedio y la verdad, más cuánto se mueven las curvas alrededor de su promedio, más la varianza del ruido.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el cuaderno 1</th></tr></thead>
+      <tbody>
+        <tr><td>\(E\hat f(x_0)\)</td><td>«esperanza de efe sombrero»</td><td>La curva promedio de muchas muestras.</td><td><code>pred.mean(axis=0)</code>: el promedio de las 150 curvas</td></tr>
+        <tr><td>\(f(x_0)\)</td><td>«efe de equis cero»</td><td>La verdad.</td><td>\(\operatorname{sen}(2\pi x)\)</td></tr>
+        <tr><td>\(\sigma^2\)</td><td>«sigma cuadrado»</td><td>La varianza del ruido: el piso del error.</td><td>\(0{,}65^2 = 0{,}4225\)</td></tr>
+        <tr><td>df</td><td>«grados de libertad»</td><td>La complejidad efectiva del spline: cuántos parámetros usa, en la práctica.</td><td>De 2 a 24</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con df = 5: \(0{,}0094 + 0{,}0956 + 0{,}4225 = 0{,}5275\), frente a \(0{,}5256\) en la simulación. La celda 23 calcula el sesgo² y la varianza en 500 puntos de \(x\) entre 0 y 1 y los promedia.</p>
+    <details class="mas">
+      <summary>Para saber más: qué hace <code>ajustar_spline</code> y por qué se parece a Ridge</summary>
+      <p>Un spline de suavizado busca la curva \(f\) que minimiza el error más un castigo por doblarse:</p>
+      <div class="formula-grande">\[ \sum_{i=1}^{n}\big(y_i - f(x_i)\big)^2 + \lambda\int f''(x)^2\,dx \qquad\qquad \text{df} = \sum_{k=1}^{n}\frac{1}{1 + \lambda\,d_k} \]</div>
+      <p>\(f''\) es la curvatura. Con \(\lambda\) enorme, doblarse cuesta tanto que la curva queda recta: df = 2. Con \(\lambda = 0\), la curva puede pasar por los 25 puntos: df = 25. La línea <code>brentq(lambda l: np.sum(1 / (1 + np.exp(l) * d)) - df, -40, 40)</code> busca el \(\lambda\) que da el df pedido. Los \(d_k\) miden cuánto se curva cada «forma básica» de la curva. Es la misma idea de Ridge en la lección 3: el error más un precio. Aquí el precio no se cobra por coeficientes grandes, sino por curvas que se doblan mucho.</p>
+    </details>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la práctica</p>
+    <p>Cuaderno <em>1_sesgo_varianza</em>: configuración (celda 4), muestra de ejemplo (5), prueba (8), spline (10), tres ejemplos (12), simulación (15), gráfico final (19), óptimo (20) y descomposición (23). Sus gráficos son las figuras 3.1 y 3.2 del manual del curso (págs. 41 y 42); la celda 19 guarda la figura como <code>3.2.png</code>. Con el eje hasta 1,25, el promedio de prueba se sale del gráfico desde df = 17: por eso el laboratorio da también la mediana. Los números de esta página salen de repetir el cuaderno con la misma semilla: coinciden con los que imprime.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 4: Parte 2. Conocer Hitters y elegir el grado (cuaderno 2)
+     Insumo:    Hitters.csv (322 filas, 21 columnas); Salary según Hits
+     Resultado: lista de exploración, detective de datos, decisiones con cuántas filas afectan,
+                y la elección del grado con tres métodos de validación
+     ============================================================ -->
+<section class="parte" id="p2">
+<div class="contenedor">
+  <p class="parte__num">Parte 2 · Cuaderno 2</p>
+  <h2>Validar: elegir el grado sin tocar la prueba</h2>
+  <p class="parte__pregunta">¿Qué grado de polinomio predice mejor el salario a partir de los hits?</p>
+
+  <h3>2.1 Antes del modelo: conocer Hitters</h3>
+  <p>Los cuadernos 2 y 3 usan la misma base. Antes de cambiar nada, se mira. Esta lista sigue tu guía de análisis de datos:</p>
+  <div class="tabla-desliza"><table class="datos">
+    <thead><tr><th>Qué revisar</th><th>Python (pandas)</th><th>En Excel sería…</th><th>Qué encontramos en Hitters</th></tr></thead>
+    <tbody>
+      <tr><td>Tamaño</td><td><code>hitters.shape</code></td><td>Ir a la última fila</td><td>322 filas y 21 columnas</td></tr>
+      <tr><td>Qué es cada fila</td><td><code>hitters.head()</code></td><td>Desplazarse por la hoja</td><td>Un jugador por fila</td></tr>
+      <tr><td>Tipo de cada columna</td><td><code>hitters.dtypes</code></td><td>Formato de celda</td><td>16 de números enteros, 1 con decimales (Salary) y 4 de texto</td></tr>
+      <tr><td>Duplicados</td><td><code>hitters.duplicated().sum()</code></td><td>Quitar duplicados</td><td>0</td></tr>
+      <tr><td>Faltantes</td><td><code>hitters.isna().sum()</code></td><td>Filtrar celdas vacías</td><td>Solo en Salary: 59 de 322 (18,3 %)</td></tr>
+      <tr><td>Estadísticos</td><td><code>hitters.describe()</code></td><td>MIN, MAX, PROMEDIO, MEDIANA</td><td>Salary: media 535,9; mediana 425; de 67,5 a 2 460 (miles de US$)</td></tr>
+      <tr><td>Frecuencias</td><td><code>hitters['League'].value_counts()</code></td><td>Tabla dinámica</td><td>League: A 175, N 147. Division: W 165, E 157. 19 jugadores cambiaron de liga en 1987</td></tr>
+      <tr><td><strong>Faltantes disfrazados</strong></td><td><code>(hitters == 0).sum()</code></td><td>Filtro con «0», «999», «−99»</td><td>Ceros en 10 columnas, todos posibles; ningún 999 ni valor negativo</td></tr>
+      <tr><td>Valores imposibles</td><td><code>(hitters['Hits'] > hitters['AtBat']).sum()</code></td><td>Formato condicional</td><td>0: nadie tiene más hits que turnos al bate, ni más hits en 1986 que en su carrera</td></tr>
+      <tr><td>Columnas casi iguales</td><td><code>X.corr()</code></td><td><code>=COEF.DE.CORREL()</code></td><td>CAtBat y CHits: 0,995. CHits y CRuns: 0,985</td></tr>
+    </tbody>
+  </table></div>
+  <p class="nota-pie">Según la documentación de la base, las estadísticas sin «C» son de la temporada 1986. Las que empiezan con «C» suman toda la carrera. Salary es el salario de 1987, en miles de dólares.</p>
+
+  <figure class="lab lab--ancho" id="demo-detective">
+    <p class="lab__titulo">Laboratorio 2 · Detective de Hitters</p>
+    <p class="lab__guia">Seis filas reales de <code>Hitters.csv</code> y doce de sus 21 columnas. Hay siete problemas: algunos en una celda, otros en una columna entera. Haz clic en la celda o en el nombre de la columna que te parezca sospechosa. No todo lo raro es un problema.</p>
+    <div class="tabla-desliza"><table class="datos detective" id="detective-tabla"></table></div>
+    <p class="lab__lectura" id="detective-lectura" aria-live="polite"></p>
+    <ol class="ui" id="detective-hallazgos" style="margin-top:10px"></ol>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="2.1" id="reto-detective">
+    <p class="caja__titulo">Reto 2.1 · Encuentra los siete</p>
+    <p>Encuentra los siete problemas en el laboratorio. El reto se resuelve solo cuando los encuentres todos.</p>
+    <p class="respuesta respuesta--pendiente visible" id="detective-estado">Encontrados: 0 de 7.</p>
+    <p class="respuesta" id="detective-ok">Los encontraste todos. Dos cosas que los cuadernos no dicen. Primero, la columna «Unnamed: 0» no es un índice: son nombres. Segundo, antes de borrar a los 59 jugadores sin salario conviene compararlos con el resto. Llevan, en promedio, 8,0 años en las Grandes Ligas; los que tienen salario, 7,3. Se parecen, así que eliminarlos no parece cambiar mucho la muestra.</p>
+  </aside>
+
+  <p>Cada problema pide una decisión distinta. Como pide tu guía, la tabla dice <strong>cuántas filas afecta</strong> cada una:</p>
+  <div class="tabla-desliza"><table class="datos">
+    <thead><tr><th>Pregunta</th><th>Caso</th><th>Decisión de los cuadernos</th><th class="num">Filas</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td>¿Falta el resultado?</td><td>Salary vacío</td><td><code>dropna</code>: eliminar la fila</td><td class="num">322 → 263</td><td>Sin salario, la fila no enseña nada al modelo ni sirve para medir el error.</td></tr>
+      <tr><td>¿La columna mide algo?</td><td>Nombre del jugador</td><td>Eliminar la columna (cuaderno 3)</td><td class="num">—</td><td>Un nombre no es una medida; con 322 valores distintos, el modelo solo memorizaría.</td></tr>
+      <tr><td>¿Es texto?</td><td>League, Division, NewLeague</td><td><code>get_dummies</code>; quitar A, E y A</td><td class="num">—</td><td>El modelo solo usa números; la categoría quitada queda como referencia.</td></tr>
+      <tr><td>¿Las escalas se parecen?</td><td>CAtBat (miles) frente a Errors (unidades)</td><td><code>StandardScaler</code> (cuaderno 3)</td><td class="num">—</td><td>El castigo de Ridge y Lasso depende de las unidades (lección 3, parte 6).</td></tr>
+      <tr><td>¿Hay copias?</td><td>CAtBat, CHits, CRuns</td><td>Conservarlas</td><td class="num">—</td><td>Ridge y Lasso están hechos para eso (parte 3).</td></tr>
+      <tr><td>¿Hay extremos?</td><td>Un salario de 2 460</td><td>Conservarlo</td><td class="num">—</td><td>Es real. Ojo: el error cuadrático pesa mucho estos casos.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>2.2 Elegir el grado del polinomio</h3>
+  <p>El cuaderno 2 hace una pregunta sencilla: ¿cómo cambia el salario con los hits de 1986? Una recta puede ser demasiado rígida y un polinomio de grado 10, demasiado flexible. Es la U de la parte 1, ahora con datos reales. La diferencia: aquí <strong>nadie conoce la verdad</strong>. No hay 2 000 casos de prueba fabricados. Hay que estimar el error de prueba con los 263 jugadores, usando la validación cruzada de la <a href="leccion-03.html#p4">lección 3, parte 4</a>.</p>
+
+  <div class="tabla-desliza"><table class="datos mapa-procesos">
+    <thead><tr><th>N.º</th><th>Proceso</th><th>Insumo</th><th>Método</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Cargar y limpiar</td><td><code>Hitters.csv</code></td><td><code>dropna(subset=['Salary'])</code></td><td>263 jugadores</td></tr>
+      <tr><td>2</td><td>Elegir X e y</td><td>La tabla limpia</td><td><code>X = [['Hits']]</code>; <code>y = ['Salary']</code></td><td>Una variable y el resultado</td></tr>
+      <tr><td>3</td><td>Conjunto de validación</td><td>X, y</td><td><code>train_test_split(…, test_size=0.5)</code></td><td>Error de los grados 1 a 10 con una mitad</td></tr>
+      <tr><td>4</td><td>Dejar uno fuera</td><td>X, y</td><td><code>cross_val_score(…, cv=LeaveOneOut())</code></td><td>Error de los grados 1 a 10 con 263 ajustes cada uno</td></tr>
+      <tr><td>5</td><td>10 grupos</td><td>X, y</td><td><code>cross_val_score(…, cv=KFold(10))</code></td><td>Error de los grados 1 a 10 con 10 ajustes cada uno</td></tr>
+    </tbody>
+  </table></div>
+
+  <pre class="codigo" data-lenguaje="Python"><span class="com"># PROCESO 1 y 2: Cargar, limpiar y elegir X e y (cuaderno 2, celda 2)</span>
+hitters_clean = hitters.dropna(subset=['Salary'])   <span class="com"># Antes: 322 filas | Después: 263 (salen 59 sin salario)</span>
+X = hitters_clean[['Hits']]    <span class="com"># doble corchete: una tabla de una columna, no una lista suelta</span>
+y = hitters_clean['Salary']
+
+<span class="com"># PROCESO 3: Conjunto de validación (celda 4)</span>
+X_train, X_val, y_train, y_val = train_test_split(X, y, test_size=0.5, random_state=5)
+<span class="com"># Antes: 263 filas | Después: 131 para entrenar y 132 para validar</span>
+for d in range(1, 11):
+    model = make_pipeline(PolynomialFeatures(d), LinearRegression())
+    <span class="com"># PolynomialFeatures(3): Antes: Hits | Después: 1, Hits, Hits², Hits³</span>
+    model.fit(X_train, y_train)                         <span class="com"># mínimos cuadrados con la mitad de entrenamiento</span>
+    mse = mean_squared_error(y_val, model.predict(X_val))
+
+<span class="com"># PROCESO 4: Dejar uno fuera (celda 6)</span>
+scores = cross_val_score(model, X, y, cv=LeaveOneOut(), scoring='neg_mean_squared_error')
+<span class="com"># 263 ajustes por grado. Devuelve 263 errores con signo negativo:
+# scikit-learn siempre busca el puntaje más alto, así que un error se guarda como −error.</span>
+mean_mse = -np.mean(scores)                             <span class="com"># se cambia el signo para volver al error</span></pre>
+
+  <div class="tabla-desliza"><table class="datos traduccion">
+    <thead><tr><th>Python</th><th>Idea de la lección 3</th><th>En Excel sería…</th></tr></thead>
+    <tbody>
+      <tr><td><code>PolynomialFeatures(d)</code></td><td>Más flexibilidad: más potencias de \(x\) (parte 2)</td><td>Columnas nuevas con <code>=B2^2</code>, <code>=B2^3</code>, …</td></tr>
+      <tr><td><code>train_test_split(test_size=0.5)</code></td><td>Conjunto de validación (parte 4)</td><td>Una columna con <code>=ALEATORIO()</code>, ordenar por ella y cortar a la mitad</td></tr>
+      <tr><td><code>LeaveOneOut()</code></td><td>Dejar uno fuera: \(n\) ajustes</td><td>263 hojas, cada una sin una fila distinta</td></tr>
+      <tr><td><code>KFold(10, shuffle=True)</code></td><td>Validación cruzada en 10 grupos</td><td>Una columna «grupo» del 1 al 10 asignada al azar, y 10 hojas</td></tr>
+      <tr><td><code>cross_val_score</code></td><td>\(CV_{(K)}\): el promedio de los errores de los grupos</td><td><code>=PROMEDIO()</code> de los errores de las hojas</td></tr>
+    </tbody>
+  </table></div>
+
+  <figure class="lab lab--ancho" id="demo-grado">
+    <p class="lab__titulo">Laboratorio 3 · ¿Qué grado elegir?</p>
+    <p class="lab__guia">A la izquierda, los 263 jugadores y el polinomio del grado elegido, ajustado con todos ellos. A la derecha, el error estimado de cada grado con los tres métodos del cuaderno; el punto grande marca el menor de cada uno. Los números son los del cuaderno, recalculados.</p>
+    <div class="lab__dos">
+      <canvas id="grado-datos" aria-label="Salario y hits de 263 jugadores, con el polinomio elegido"></canvas>
+      <canvas id="grado-error" aria-label="Error estimado por grado con tres métodos de validación"></canvas>
+    </div>
+    <div class="leyenda"><span style="--c:var(--g-serie2)">Conjunto de validación (semilla 5)</span><span style="--c:var(--g-serie1)">Dejar uno fuera (LOOCV)</span><span style="--c:var(--tinta)">10 grupos (semilla 1)</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="grado-d">Grado =</label><input type="range" id="grado-d" min="1" max="10" step="1" value="1"><output id="grado-d-out">1</output></div>
+      <button class="boton boton--hueco" type="button" id="grado-otras" aria-pressed="false">Ver el conjunto de validación con otras 19 semillas</button>
+    </div>
+    <p class="lab__lectura" id="grado-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="2.2">
+    <p class="caja__titulo">Reto 2.2</p>
+    <p>El cuaderno concluye: conjunto de validación, grado 3; dejar uno fuera y 10 grupos, grado 4. Pulsa «Ver el conjunto de validación con otras 19 semillas». ¿En qué conviene confiar?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira los grados que eligen las 20 semillas: van del 1 al 8.">En el conjunto de validación: es el más simple</button>
+      <button class="opcion" type="button" data-correcta>En la validación cruzada: su elección casi no depende de la semilla</button>
+      <button class="opcion" type="button" data-pista="Los tres métodos no dan lo mismo, y uno de ellos cambia mucho con la semilla.">Da igual: los tres coinciden</button>
+    </div>
+    <p class="respuesta">Correcto. Con 20 semillas, el conjunto de validación elige 2, 8, 6, 2, 3, 3, 2, 1, 6, 8, 3, 8, 4, 4, 4, 1, 2, 8, 2 y 2: casi cualquier grado. Con 10 grupos y 10 semillas, el grado 4 sale 8 veces. Dejar uno fuera no depende del azar. Es lo que viste en la lección 3, ahora con datos reales. Aun así, fíjate en la escala: entre el grado 1 y el 4 la diferencia es de 2,6 %. El salario casi no se explica por los hits de un año.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="2.3">
+    <p class="caja__titulo">Reto 2.3 · Una pista numérica</p>
+    <p>Corrimos el código literal del cuaderno en otra computadora (scikit-learn 1.9). Con los 263 jugadores, el error <strong>de entrenamiento</strong> del grado 3 fue 151 442 y el del grado 4, 158 063. ¿Qué te dice eso?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="El error de entrenamiento no mide casos nuevos: con más flexibilidad, nunca puede subir.">Que el grado 4 sobreajusta</button>
+      <button class="opcion" type="button" data-correcta>Que el cálculo falló: con más grado, el error de entrenamiento no puede subir</button>
+      <button class="opcion" type="button" data-pista="Con los mismos datos, un polinomio de grado 4 puede imitar a uno de grado 3 poniendo 0 en el término de Hits⁴.">Que los datos tienen errores</button>
+    </div>
+    <p class="respuesta">Correcto. Un polinomio de grado 4 puede hacer todo lo que hace uno de grado 3, así que su error de entrenamiento nunca es mayor. Si sube, el cálculo falló. La causa: Hits llega a 238, y \(238^{10} \approx 6 \times 10^{23}\). Las columnas de potencias tienen tamaños tan distintos que la computadora pierde precisión. La salida es escalar Hits antes de elevarlo: <code>make_pipeline(StandardScaler(), PolynomialFeatures(d), LinearRegression())</code>. Así se recalcularon los números de esta página, y salen las mismas elecciones del cuaderno: 3, 4 y 4.</p>
+  </aside>
+
+  <p class="util">la validación cruzada elige la flexibilidad de un modelo con los datos que ya tienes, sin gastar el conjunto de prueba. Si tienes que elegir entre pocos modelos, prefiere 5 o 10 grupos. El conjunto de validación cambia demasiado con la semilla, y dejar uno fuera cuesta \(n\) ajustes.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 2 · Validar">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Explora antes de modelar: Hitters tiene 59 salarios vacíos (322 → 263), una columna de nombres, texto que pasar a 0/1 y columnas casi copiadas.</li>
+      <li>No todo cero es un faltante: en Hitters, todos los ceros son posibles.</li>
+      <li><code>cross_val_score</code> devuelve errores con signo negativo: multiplícalos por −1.</li>
+      <li>El conjunto de validación cambia mucho con la semilla; 10 grupos casi no.</li>
+      <li>Antes de elevar una variable a potencias altas, escálala. Si el error de entrenamiento sube con más flexibilidad, el cálculo falló.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \text{Salary} = \beta_0 + \beta_1\,\text{Hits} + \beta_2\,\text{Hits}^2 + \dots + \beta_d\,\text{Hits}^d + \epsilon \qquad\qquad CV_{(n)} = \frac{1}{n}\sum_{i=1}^{n}\big(y_i - \hat y_{(-i)}\big)^2 \]</div>
+    <p class="lee">el salario es un polinomio de grado \(d\) en los hits más un error. El error de «dejar uno fuera» promedia, para cada jugador, el error al cuadrado de un modelo que no lo vio.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el cuaderno 2</th></tr></thead>
+      <tbody>
+        <tr><td>\(d\)</td><td>«de»</td><td>El grado del polinomio: su flexibilidad.</td><td>De 1 a 10</td></tr>
+        <tr><td>\(\hat y_{(-i)}\)</td><td>«ye sombrero sin i»</td><td>La predicción para el jugador \(i\) hecha por un modelo ajustado sin él.</td><td>Una de las 263 predicciones</td></tr>
+        <tr><td>\(CV_{(n)}\)</td><td>«ce uve de ene»</td><td>El error de dejar uno fuera.</td><td>163 138 con grado 4</td></tr>
+        <tr><td>\(n\)</td><td>«ene»</td><td>El número de jugadores.</td><td>263</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con grado 4: \(CV_{(263)} = 163\,138\) y \(\sqrt{163\,138} \approx 404\). Un error típico de unos US$ 404 000; con la recta, \(\sqrt{167\,429} \approx 409\).</p>
+    <details class="mas">
+      <summary>Para saber más: el número de condición</summary>
+      <p>El número de condición de una matriz mide cuánto se amplifican los errores de redondeo al resolver el sistema. Con Hits sin escalar y potencias hasta 10, vale unos \(5 \times 10^{25}\): mayor que la precisión de la computadora (unos \(10^{16}\)). Con Hits escalado (media 0, desviación 1), vale unos \(5{,}7 \times 10^{4}\). Por eso el mismo código puede dar resultados distintos en computadoras distintas: el resultado depende de detalles internos de las librerías.</p>
+    </details>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la práctica</p>
+    <p>Cuaderno <em>2_metodos_remuestreo</em>: carga (celda 2), conjunto de validación (4), dejar uno fuera (6) y 10 grupos (8). Sigue el laboratorio 5.3 de ISLP, que usa los datos <em>Auto</em>, adaptado a Hitters. El cuaderno descarga la base de un repositorio en internet; comprobamos que es idéntica a la <em>Hitters.csv</em> de la carpeta (322 × 21, mismos valores). Con scikit-learn 1.9, el código literal elige el grado 1 con dejar uno fuera, por el problema numérico del reto 2.3. Con Hits escalado elige el 4, como el cuaderno. El error de dejar uno fuera lo dominan pocos jugadores: con la recta, el peor error individual pasa de 4 millones y la mediana es de unos 50 000.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 5: Parte 3. Ridge y Lasso con las 19 variables (cuaderno 3)
+     Insumo:    Hitters limpia: 263 jugadores, 19 variables y el salario
+     Resultado: preparación, el λ de scikit-learn frente al de la lección 3, Pipeline, validación cruzada,
+                caminos de los coeficientes y error de prueba
+     ============================================================ -->
+<section class="parte" id="p3">
+<div class="contenedor">
+  <p class="parte__num">Parte 3 · Cuaderno 3</p>
+  <h2>Castigar: Ridge y Lasso con las 19 variables</h2>
+  <p class="parte__pregunta">¿Cómo se escribe en Python el presupuesto para los coeficientes?</p>
+
+  <p>El cuaderno 3 usa las 19 variables para predecir el salario. Recuerda la exploración: los totales de carrera casi se copian (CAtBat y CHits, 0,995). Con copias, mínimos cuadrados reparte el peso de manera inestable. Con todos los datos le da +481 a CRuns y −391 a CAtBat, que suben juntas. Es como dos personas que tiran de una cuerda en sentidos opuestos. Lo que mueve la cuerda es la diferencia, y muchos pares de fuerzas grandes dan casi la misma diferencia. Ridge y Lasso ponen un precio a esas fuerzas grandes.</p>
+
+  <div class="tabla-desliza"><table class="datos mapa-procesos">
+    <thead><tr><th>N.º</th><th>Proceso</th><th>Insumo</th><th>Método</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Preparar</td><td><code>Hitters.csv</code></td><td><code>dropna</code>, <code>drop</code>, <code>get_dummies</code></td><td>263 filas; 19 variables y Salary</td></tr>
+      <tr><td>2</td><td>Camino de Ridge</td><td>X escalada e Y</td><td><code>ElasticNet.path(…, l1_ratio=0)</code></td><td>Los 19 coeficientes para 100 valores de λ</td></tr>
+      <tr><td>3</td><td>Elegir λ de Ridge</td><td>X, Y, 100 valores de λ</td><td><code>GridSearchCV</code> o <code>ElasticNetCV</code> con 5 grupos</td><td>\(\log\alpha = -4{,}435\)</td></tr>
+      <tr><td>4</td><td>Probar Ridge</td><td>75 % para entrenar, 25 % para probar</td><td><code>ElasticNetCV</code> y <code>predict</code></td><td>Error de prueba: 132 393,84</td></tr>
+      <tr><td>5</td><td>Lasso</td><td>80 % para entrenar, 20 % para probar</td><td><code>ElasticNetCV(…, l1_ratio=1)</code></td><td>16 de 19 variables; error de prueba: 130 797,29</td></tr>
+    </tbody>
+  </table></div>
+
+  <pre class="codigo" data-lenguaje="Python"><span class="com"># PROCESO 1: Preparar (cuaderno 3, celda 5)</span>
+hitters = hitters.dropna()                          <span class="com"># Antes: 322 filas | Después: 263</span>
+hitters = hitters.drop(columns=['Unnamed: 0'])      <span class="com"># Antes: 21 columnas | Después: 20 (sale el nombre)</span>
+hitters = pd.get_dummies(hitters, dtype='int')      <span class="com"># Antes: League = «A» o «N» | Después: League_A y League_N con 0/1 (23 columnas)</span>
+hitters = hitters.drop(columns=['League_A', 'Division_E', 'NewLeague_A'])   <span class="com"># Después: 20 columnas; A, E y A son la referencia</span>
+Y = np.array(hitters['Salary'])                     <span class="com"># el resultado: 263 salarios</span>
+X = hitters.drop(columns=['Salary'])                <span class="com"># las 19 variables</span>
+
+<span class="com"># PROCESO 3: Elegir λ de Ridge con validación cruzada (celdas 17 y 19)</span>
+pipe = Pipeline(steps=[('scaler', StandardScaler()), ('ridge', skl.ElasticNet(l1_ratio=0))])
+<span class="com"># Dos pasos en uno: primero estandarizar (media 0, desviación 1); después, Ridge</span>
+lambdas = 10**np.linspace(8, -2, 100) / Y.std()     <span class="com"># 100 valores de λ, de enorme a muy chico</span>
+grid = skm.GridSearchCV(pipe, {'ridge__alpha': lambdas}, cv=kfold, scoring='neg_mean_squared_error')
+grid.fit(X, Y)
+<span class="com"># 100 λ × 5 grupos = 500 ajustes. En cada grupo, el escalador aprende la media y la desviación
+# solo con los otros cuatro grupos. Guarda el λ con el menor error promedio: α = 0,01185.</span>
+
+<span class="com"># PROCESO 5: Lasso (celdas 45 y 51)</span>
+X_train, X_test, Y_train, Y_test = train_test_split(X, Y, test_size=0.2, random_state=42)   <span class="com"># 210 y 53 jugadores</span>
+lassoCV = skl.ElasticNetCV(n_alphas=100, l1_ratio=1, cv=kfold)   <span class="com"># en scikit-learn 1.9 se escribe alphas=100</span>
+pipeCV_lasso = Pipeline(steps=[('scaler', StandardScaler()), ('lasso', lassoCV)]).fit(X_train, Y_train)
+test_mse = mean_squared_error(Y_test, pipeCV_lasso.predict(X_test))   <span class="com"># la prueba se abre una sola vez: 130 797,29</span></pre>
+
+  <h3>El λ de scikit-learn no es el λ de la lección 3</h3>
+  <p>El cuaderno usa <code>ElasticNet</code> para los dos métodos. Su perilla <code>l1_ratio</code> decide la forma del castigo: 0 es Ridge, 1 es Lasso y un valor intermedio mezcla los dos (<em>elastic net</em>). Pero scikit-learn escribe el castigo de otra manera que la lección 3: divide el error entre \(2n\). Por eso su <code>alpha</code> (\(\alpha\)) es mucho más chico que el \(\lambda\) de la lección 3:</p>
+  <div class="tabla-desliza"><table class="datos">
+    <thead><tr><th>Método</th><th>scikit-learn minimiza…</th><th>Equivale a la lección 3 con…</th><th>En el cuaderno</th></tr></thead>
+    <tbody>
+      <tr><td>Ridge (<code>l1_ratio=0</code>)</td><td>\(\frac{1}{2n}RSS + \frac{\alpha}{2}\sum\beta_j^2\)</td><td>\(\lambda = n\,\alpha\)</td><td>\(263 \times 0{,}01185 \approx 3{,}12\)</td></tr>
+      <tr><td>Lasso (<code>l1_ratio=1</code>)</td><td>\(\frac{1}{2n}RSS + \alpha\sum|\beta_j|\)</td><td>\(\lambda = 2n\,\alpha\)</td><td>\(2 \times 210 \times 2{,}208 \approx 927{,}5\)</td></tr>
+    </tbody>
+  </table></div>
+
+  <figure class="lab lab--ancho" id="demo-caminos">
+    <p class="lab__titulo">Laboratorio 4 · Los caminos de Hitters</p>
+    <p class="lab__guia">Arriba a la izquierda, el camino de los 19 coeficientes según \(\log\lambda\) (celdas 15 y 49). A la derecha, el error de validación cruzada con sus barras de error estándar (celdas 30 y 53); la línea punteada marca el λ elegido. Abajo, los 19 coeficientes del λ actual; la raya oscura marca el valor de mínimos cuadrados, sin castigo.</p>
+    <div class="lab__controles" role="group" aria-label="Método" style="margin-top:0">
+      <button class="boton boton--hueco" type="button" data-modelo="ridge" aria-pressed="true">Ridge: 263 jugadores</button>
+      <button class="boton boton--hueco" type="button" data-modelo="lasso" aria-pressed="false">Lasso: 210 de entrenamiento</button>
+    </div>
+    <div class="lab__dos" style="margin-top:10px">
+      <canvas id="cam-caminos" aria-label="Camino de los 19 coeficientes según el logaritmo de lambda"></canvas>
+      <canvas id="cam-cv" aria-label="Error de validación cruzada según el logaritmo de lambda"></canvas>
+    </div>
+    <div class="leyenda"><span style="--c:var(--g-serie1)">Hits</span><span style="--c:var(--g-serie2)">CRuns</span><span style="--c:var(--g-serie3)">CAtBat</span><span style="--c:var(--g-serie4)">CHits</span><span style="--c:var(--g-eje)">Las otras 15 · λ elegido (punteada)</span><span style="--c:var(--tinta)">λ actual</span></div>
+    <canvas id="cam-barras" aria-label="Los 19 coeficientes del lambda actual, con la marca de mínimos cuadrados" style="margin-top:12px"></canvas>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="cam-lambda">\(\alpha\) =</label><input type="range" id="cam-lambda" min="0" max="99" step="1" value="27"><output id="cam-lambda-out"></output></div>
+      <button class="boton" type="button" id="cam-elegido">Ir al λ elegido por la validación cruzada</button>
+    </div>
+    <p class="lab__lectura" id="cam-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="3.1">
+    <p class="caja__titulo">Reto 3.1</p>
+    <p>Con Ridge, en el λ elegido, el castigo es chico: \(\lambda \approx 3{,}12\) en la notación de la lección 3. Aun así, CRuns baja de 481 a 209 y CAtBat de −391 a −104. ¿Por qué un castigo chico cambia tanto esos coeficientes?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira las barras de Hits y de AtBat: cambian mucho menos. Algo distingue a CRuns y CAtBat.">Porque esas variables importan poco</button>
+      <button class="opcion" type="button" data-correcta>Porque se copian entre sí: muchas combinaciones dan casi el mismo error</button>
+      <button class="opcion" type="button" data-pista="El escalado iguala las unidades; no explica por qué cambian unas variables y no otras.">Porque están en otra escala</button>
+    </div>
+    <p class="respuesta">Correcto. Cuando dos variables casi se copian, el error casi no cambia si a una le sumas y a la otra le restas. El terreno del error tiene un valle largo y plano en esa dirección: es la canaleta de la lección 1. Mínimos cuadrados elige un punto extremo de ese valle; un castigo pequeño basta para llevarlo a coeficientes moderados, casi sin subir el error.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="3.2">
+    <p class="caja__titulo">Reto 3.2</p>
+    <p>Cambia a Lasso y pulsa «Ir al λ elegido». Lasso deja fuera Runs, RBI y CHits. ¿Quiere decir que los hits de carrera (CHits) no influyen en el salario?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="La correlación de CHits con el salario es 0,549, de las más altas.">Sí: Lasso demostró que no influyen</button>
+      <button class="opcion" type="button" data-correcta>No: otras variables ya traen esa información</button>
+      <button class="opcion" type="button" data-pista="Lasso no elige al azar: busca el menor error con el castigo.">No: Lasso eligió al azar</button>
+    </div>
+    <p class="respuesta">Correcto. CHits se parece mucho a CAtBat (0,995) y a CRuns (0,985). Con ellas en el modelo, agregar CHits casi no baja el error, y Lasso no paga su precio. Con otra muestra podría quedarse con CHits y dejar fuera a otra: es el efecto Rashomon de la lección 1. Lasso elige para predecir, no prueba qué causa el salario.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="3.3">
+    <p class="caja__titulo">Reto 3.3</p>
+    <p>¿Por qué el cuaderno pone el <code>StandardScaler</code> dentro del <code>Pipeline</code>, en lugar de escalar toda la base una vez antes de la validación cruzada?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Escalar antes o después da los mismos coeficientes de un modelo; la diferencia está en qué datos se usan para escalar.">Por comodidad: el resultado sería el mismo</button>
+      <button class="opcion" type="button" data-correcta>Para que el grupo de validación no influya en el escalado</button>
+      <button class="opcion" type="button" data-pista="El Pipeline no hace los cálculos más rápidos; cambia el orden en que usa los datos.">Para que corra más rápido</button>
+    </div>
+    <p class="respuesta">Correcto. Si escalas toda la base antes, la media y la desviación ya incluyen a los jugadores que harán de examen en cada grupo. El examen se filtra un poco en la preparación: en inglés, <em>data leakage</em>. Con el <code>Pipeline</code>, en cada grupo el escalador aprende solo con los grupos de entrenamiento. En Excel sería calcular <code>PROMEDIO</code> y <code>DESVEST.P</code> dentro de cada hoja, sin las filas del examen.</p>
+  </aside>
+
+  <div class="tabla-desliza"><table class="datos traduccion">
+    <thead><tr><th>Python</th><th>Idea de la lección 3</th><th>En Excel sería…</th></tr></thead>
+    <tbody>
+      <tr><td><code>pd.get_dummies</code></td><td>Categorías como columnas 0/1 (lección 2)</td><td><code>=SI(C2="N"; 1; 0)</code></td></tr>
+      <tr><td><code>StandardScaler()</code></td><td>Estandarizar antes de castigar (parte 6)</td><td><code>=(B2-PROMEDIO(B$2:B$264))/DESVEST.P(B$2:B$264)</code></td></tr>
+      <tr><td><code>ElasticNet.path</code></td><td>Los coeficientes según λ</td><td>Una tabla con una fila por λ y una columna por variable</td></tr>
+      <tr><td><code>GridSearchCV</code></td><td>Probar una lista de λ con validación cruzada (parte 4)</td><td>Una «tabla de datos» (análisis de hipótesis) que recorre 100 valores de λ</td></tr>
+      <tr><td><code>Pipeline</code></td><td>Repetir toda la preparación dentro de cada grupo</td><td>Las fórmulas de escalado copiadas dentro de cada hoja de validación</td></tr>
+    </tbody>
+  </table></div>
+
+  <p class="util">Ridge y Lasso son la herramienta para muchas variables que se parecen. En tu proyecto del SIS pasará lo mismo: las atenciones del trimestre y las del año, o varias comorbilidades, se mueven juntas. Ridge reparte el peso entre ellas; Lasso se queda con unas pocas.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 3 · Ridge y Lasso">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li><code>ElasticNet</code> con <code>l1_ratio=0</code> es Ridge; con <code>l1_ratio=1</code>, Lasso.</li>
+      <li>El <code>alpha</code> de scikit-learn no es el λ de la lección 3: para Ridge, \(\lambda = n\alpha\); para Lasso, \(\lambda = 2n\alpha\).</li>
+      <li>El escalador va dentro del <code>Pipeline</code>: así cada grupo de validación queda fuera de la preparación.</li>
+      <li>Con variables que se copian, un castigo pequeño cambia mucho los coeficientes y casi nada el error.</li>
+      <li>Si Lasso deja fuera una variable, no prueba que no influya: otras ya traen su información.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \min_{\beta_0,\,\beta}\ \frac{1}{2n}\sum_{i=1}^{n}\Big(y_i - \beta_0 - \sum_{j=1}^{p}\beta_j z_{ij}\Big)^2 + \alpha\Big[\rho\sum_{j=1}^{p}|\beta_j| + \frac{1-\rho}{2}\sum_{j=1}^{p}\beta_j^2\Big] \qquad z_{ij} = \frac{x_{ij} - \bar x_j}{s_j} \]</div>
+    <p class="lee">scikit-learn elige los coeficientes que minimizan la mitad del error cuadrático medio más α veces una mezcla de los castigos de Lasso y de Ridge; ρ decide la mezcla. Cada variable entra estandarizada.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el cuaderno 3</th></tr></thead>
+      <tbody>
+        <tr><td>\(\alpha\)</td><td>«alfa»</td><td>El precio del castigo en scikit-learn: <code>alpha</code>.</td><td>0,01185 (Ridge); 2,208 (Lasso)</td></tr>
+        <tr><td>\(\rho\)</td><td>«ro»</td><td>La mezcla de castigos: <code>l1_ratio</code>.</td><td>0 (Ridge); 1 (Lasso)</td></tr>
+        <tr><td>\(z_{ij}\)</td><td>«zeta sub i jota»</td><td>La variable \(j\) del jugador \(i\), estandarizada.</td><td>Lo que entrega <code>StandardScaler</code></td></tr>
+        <tr><td>\(s_j\)</td><td>«ese sub jota»</td><td>La desviación estándar de la variable \(j\), dividiendo entre \(n\).</td><td>En Excel, <code>DESVEST.P</code></td></tr>
+        <tr><td>\(p\)</td><td>«pe»</td><td>El número de variables.</td><td>19</td></tr>
+      </tbody>
+    </table></div>
+    <p>Multiplica todo por \(2n\): con \(\rho = 1\) queda \(RSS + 2n\alpha\sum|\beta_j|\), el Lasso de la lección 3 con \(\lambda = 2n\alpha\). Para el Lasso del cuaderno: \(\lambda = 2 \times 210 \times 2{,}208 \approx 927{,}5\).</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la práctica</p>
+    <p>Cuaderno <em>3_regularizacion_ridge_lasso</em>: preparación (celda 5), camino de Ridge (11 y 15), <code>GridSearchCV</code> (17 a 24), <code>ElasticNetCV</code> (26 a 36), prueba de Ridge (38 a 42) y Lasso (45 a 57). Sigue el laboratorio 6.5.2 de ISLP (págs. 273–280), con el mismo código. Algunas notas, con respeto:</p>
+    <ul>
+      <li>La celda 4 dice que «Unnamed: 0» es el índice anterior; en <em>Hitters.csv</em> son los nombres de los jugadores. Eliminarla es correcto.</li>
+      <li><code>hitters.reindex()</code> sin argumentos no cambia nada; para renumerar las filas sería <code>reset_index(drop=True)</code>.</li>
+      <li>La tabla de la celda 13 llama «log(lambda) negativo» a su índice, pero los valores son \(\log\lambda\): positivos para λ grandes.</li>
+      <li>En scikit-learn 1.9, <code>ElasticNetCV(n_alphas=100)</code> da error: se escribe <code>alphas=100</code>.</li>
+      <li>Ridge con <code>ElasticNet(l1_ratio=0)</code> funciona, pero scikit-learn lo desaconseja (es el aviso que la celda 2 silencia) y converge despacio. Por eso aquí la validación de Ridge da 115 520 en lugar de 115 527. La alternativa es <code>skl.Ridge</code>, cuyo <code>alpha</code> sí es el λ de la lección 3.</li>
+      <li>Los errores de prueba de Ridge y de Lasso se midieron con particiones distintas: ver la parte 4.</li>
+    </ul>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 6: Parte 4. Comparar en la misma cancha (agregado de esta lección)
+     Insumo:    263 jugadores; 200 particiones 80/20 con las semillas 0 a 199
+     Resultado: el error de prueba de cuatro modelos en las mismas particiones y su variación
+     ============================================================ -->
+<section class="parte" id="p4">
+<div class="contenedor">
+  <p class="parte__num">Parte 4 · Un agregado de esta lección</p>
+  <h2>Comparar en la misma cancha</h2>
+  <p class="parte__pregunta">¿Qué modelo predice mejor el salario, si los medimos a todos con los mismos jugadores?</p>
+
+  <p>El reto 0.1 dejó una pregunta abierta. Para responderla, repetimos el cuaderno con una regla: <strong>en cada partición, los cuatro modelos se entrenan con los mismos jugadores y se prueban con los mismos jugadores</strong>. Los cuatro modelos son el promedio (predecir siempre el salario medio), mínimos cuadrados con las 19 variables, Ridge y Lasso. Ridge y Lasso eligen λ con validación cruzada en 5 grupos.</p>
+  <div class="tabla-desliza"><table class="datos">
+    <thead><tr><th>Partición</th><th class="num">Promedio</th><th class="num">Mínimos cuadrados</th><th class="num">Ridge</th><th class="num">Lasso</th></tr></thead>
+    <tbody>
+      <tr><td>La de Ridge en el cuaderno (25 %, semilla 1: 66 jugadores)</td><td class="num">223 806</td><td class="num">134 103</td><td class="num">129 418</td><td class="num">131 929</td></tr>
+      <tr class="destacada"><td>La de Lasso en el cuaderno (20 %, semilla 42: 53 jugadores)</td><td class="num">182 347</td><td class="num">128 284</td><td class="num">127 295</td><td class="num">130 797</td></tr>
+    </tbody>
+  </table></div>
+  <p class="nota-pie">En la primera fila, Ridge da 129 418 y no 132 394. La razón: aquí la validación cruzada usa la semilla 0 en las dos particiones, y el cuaderno usó la semilla 2 para Ridge. La segunda fila repite exactamente el Lasso del cuaderno.</p>
+
+  <aside class="caja caja--reto" data-reto="4.1">
+    <p class="caja__titulo">Reto 4.1</p>
+    <p>Mira la tabla. En las dos particiones del cuaderno, medidos con los mismos jugadores, ¿quién gana entre Ridge y Lasso?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Compara las columnas Ridge y Lasso fila por fila.">Lasso, como decía el cuaderno</button>
+      <button class="opcion" type="button" data-correcta>Ridge, en las dos</button>
+      <button class="opcion" type="button" data-pista="Hay un ganador en cada fila, y es el mismo.">Cada uno gana en una</button>
+    </div>
+    <p class="respuesta">Correcto: 129 418 frente a 131 929, y 127 295 frente a 130 797. La conclusión aparente del cuaderno se da vuelta cuando la cancha es la misma. Pero dos particiones son pocas: el laboratorio repite la comparación 200 veces.</p>
+  </aside>
+
+  <figure class="lab lab--ancho" id="demo-cancha">
+    <p class="lab__titulo">Laboratorio 5 · Doscientas particiones</p>
+    <p class="lab__guia">A la izquierda, el error de prueba de cada modelo en 200 particiones 80/20; la raya negra es la mediana. Haz clic en un punto: se marcan en rojo los cuatro errores de esa partición, unidos por una línea. A la derecha, en cada partición, el error de Lasso menos el de Ridge.</p>
+    <div class="lab__dos">
+      <canvas id="cancha-puntos" aria-label="Error de prueba de cuatro modelos en 200 particiones"></canvas>
+      <canvas id="cancha-dif" aria-label="Histograma de la diferencia entre el error de Lasso y el de Ridge"></canvas>
+    </div>
+    <div class="leyenda"><span style="--c:var(--g-eje)">Promedio</span><span style="--c:var(--g-serie3)">Mínimos cuadrados</span><span style="--c:var(--g-serie2)">Ridge</span><span style="--c:var(--g-serie1)">Lasso</span><span style="--c:var(--g-serie4)">Partición marcada</span></div>
+    <div class="lab__controles">
+      <button class="boton" type="button" id="cancha-cuaderno">La partición del cuaderno (semilla 42)</button>
+      <button class="boton boton--hueco" type="button" id="cancha-azar">Otra partición al azar</button>
+    </div>
+    <p class="lab__lectura" id="cancha-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="4.2">
+    <p class="caja__titulo">Reto 4.2</p>
+    <p>Marca varias particiones. ¿Qué cambia más el error de prueba: el modelo o la partición?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira cuánto sube o baja la línea roja de una partición a otra, y cuánto se separan sus puntos dentro de una misma partición.">El modelo</button>
+      <button class="opcion" type="button" data-correcta>La partición: los cuatro errores suben y bajan juntos</button>
+      <button class="opcion" type="button" data-pista="Los puntos de una columna van de unos 40 000 a más de 200 000: algo cambia mucho.">Ninguno: el error es estable</button>
+    </div>
+    <p class="respuesta">Correcto. El error de Lasso va de 40 361 a 221 786 según qué 53 jugadores tocaron en la prueba. En las 40 particiones con Eddie Murray en la prueba, la mediana del error de Lasso es 130 545; en las otras 160, 104 824. En cambio, la diferencia entre Lasso y Ridge es menor que 5 000 en 153 de las 200 particiones. Cada uno gana en cerca de la mitad: Lasso, en 112. Con 53 jugadores de prueba, una diferencia de 1 600 entre dos modelos no dice quién es mejor. Es la lección 3, parte 5: todo número calculado con una muestra tiene su incertidumbre.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="4.3">
+    <p class="caja__titulo">Reto 4.3</p>
+    <p>Mínimos cuadrados le gana al promedio en 192 de 200 particiones. Pero Ridge le gana a mínimos cuadrados solo en 116 de 200. En el laboratorio 6 de la lección 3, Lasso bajó el error de prueba de 30,45 a 9,65. ¿Por qué aquí castigar ayuda tan poco?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-correcta>Porque aquí hay muchos más casos por variable: unos 11, frente a 2 en la lección 3</button>
+      <button class="opcion" type="button" data-pista="El código del cuaderno sí aplica el castigo; mira los coeficientes del laboratorio 4.">Porque el castigo no funcionó</button>
+      <button class="opcion" type="button" data-pista="Mínimos cuadrados le gana al promedio en 96 % de las particiones: las variables sí predicen.">Porque las variables no predicen nada</button>
+    </div>
+    <p class="respuesta">Correcto. Con 210 jugadores y 19 variables, hay unos 11 casos por variable: mínimos cuadrados sobreajusta poco y el castigo tiene poco que corregir. En la lección 3 había 40 casos para 20 variables, 2 por variable, y el castigo cambiaba mucho. Regularizar ayuda más cuanto menos casos hay por variable. En tu proyecto del SIS, con cientos de miles de asegurados, Lasso servirá más para elegir pocas variables que para bajar el error.</p>
+  </aside>
+
+  <aside class="caja caja--filosofia">
+    <p class="caja__titulo">Puente con la filosofía: el método de la diferencia de Mill</p>
+    <p>El problema de esta parte: el cuaderno atribuyó una diferencia de errores al método, pero también cambiaron los jugadores de prueba. John Stuart Mill (1843) formuló el «método de la diferencia»: para atribuir un efecto a una circunstancia, compara dos casos iguales en todo, salvo en esa circunstancia. Si cambian dos cosas a la vez (el método y los jugadores), no sabes a cuál atribuir la diferencia.</p>
+    <p>Usar la misma partición es aplicar a Mill dentro de una computadora: lo único que cambia es el modelo. <strong>Por qué te importa:</strong> cuando compares dos programas sociales, dos hospitales o dos modelos en tu trabajo, la primera pregunta es si se midieron con la misma población. Volverá en la econometría, con los grupos de control.</p>
+  </aside>
+
+  <p class="util">comparar modelos con los mismos casos de prueba separa la ventaja real de un modelo de la suerte de la partición. Repetir la comparación con varias particiones muestra cuánto pesa esa suerte. Con bases chicas, informa la variación, no solo un número.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 4 · Misma cancha">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Compara modelos con los mismos casos de prueba (la misma semilla de partición).</li>
+      <li>Con pocos casos de prueba, la partición mueve el error mucho más que el modelo.</li>
+      <li>En Hitters, Ridge y Lasso empatan en la práctica: cada uno gana en cerca de la mitad de las particiones.</li>
+      <li>Regularizar ayuda más cuantos menos casos hay por variable.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \text{RMSE} = \sqrt{\text{MSE}} \qquad\qquad d_s = \text{MSE}^{\text{Lasso}}_s - \text{MSE}^{\text{Ridge}}_s,\quad s = 0, 1, \dots, 199 \]</div>
+    <p class="lee">la raíz del error cuadrático medio vuelve a la unidad del resultado. La diferencia pareada compara a los dos modelos dentro de cada partición \(s\), con los mismos jugadores.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En la partición 42</th></tr></thead>
+      <tbody>
+        <tr><td>RMSE</td><td>«raíz del error cuadrático medio»</td><td>El error típico, en la unidad del salario.</td><td>\(\sqrt{130\,797} \approx 362\) (Lasso)</td></tr>
+        <tr><td>\(d_s\)</td><td>«de sub ese»</td><td>Cuánto más se equivoca Lasso que Ridge en la partición \(s\). Si es negativa, gana Lasso.</td><td>\(130\,797 - 127\,295 = 3\,502\)</td></tr>
+      </tbody>
+    </table></div>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la práctica</p>
+    <p>Esta parte no está en la práctica dirigida: es un agregado de la lección. El código está en <code>fuente/datos_leccion_04.py</code> del repositorio (proceso 4): repite las celdas del cuaderno 3 en 200 particiones con <code>train_test_split(…, test_size=0.2, random_state=s)</code>, para \(s\) de 0 a 199. La partición 42 es la misma que la del cuaderno para Lasso.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 7: Cierre
+     Insumo:    las cuatro partes
+     Resultado: mapa del código con sus ideas, resumen técnico y lo que viene
+     ============================================================ -->
+<section class="parte" id="cierre">
+<div class="contenedor">
+  <p class="parte__num">Cierre</p>
+  <h2>Cómo encaja todo</h2>
+  <p>El recorrido de la lección 3, ahora con el código que lo ejecuta:</p>
+  <div class="tabla-desliza"><table class="datos">
+    <thead><tr><th>Paso</th><th>Código de la práctica</th><th>Idea de la lección 3</th><th>Lo que aprendiste hoy</th></tr></thead>
+    <tbody>
+      <tr><td>Simular</td><td><code>default_rng(42)</code>, dos <code>for</code>, <code>groupby</code></td><td>Partes 2 y 3: la U, sesgo y varianza</td><td>La U sale del código; la media de las simulaciones se infla con pocos extremos</td></tr>
+      <tr><td>Preparar</td><td><code>dropna</code>, <code>get_dummies</code>, <code>StandardScaler</code></td><td>Parte 6: estandarizar antes de castigar</td><td>Contar las filas (322 → 263); escalar antes de elevar a potencias</td></tr>
+      <tr><td>Validar</td><td><code>train_test_split</code>, <code>LeaveOneOut</code>, <code>KFold</code>, <code>cross_val_score</code></td><td>Parte 4: validación cruzada</td><td>El conjunto de validación cambia con la semilla; 10 grupos casi no</td></tr>
+      <tr><td>Castigar</td><td><code>ElasticNet.path</code>, <code>GridSearchCV</code>, <code>ElasticNetCV</code>, <code>Pipeline</code></td><td>Parte 6: Ridge y Lasso</td><td><code>l1_ratio</code> elige el castigo; \(\lambda = n\alpha\) o \(2n\alpha\); el escalador va dentro del Pipeline</td></tr>
+      <tr><td>Comparar</td><td>La misma partición para todos</td><td>Partes 2 y 5: prueba e incertidumbre</td><td>Con 53 jugadores de prueba, Ridge y Lasso empatan</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Resumen técnico de la práctica</h3>
+  <div class="tabla-desliza"><table class="datos">
+    <thead><tr><th>Paquete</th><th>Para qué se usó</th><th>Funciones principales</th></tr></thead>
+    <tbody>
+      <tr><td><code>numpy</code></td><td>Simular datos y calcular errores</td><td><code>default_rng</code>, <code>uniform</code>, <code>normal</code>, <code>mean</code>, <code>linspace</code></td></tr>
+      <tr><td><code>pandas</code></td><td>Leer, limpiar y resumir tablas</td><td><code>read_csv</code>, <code>dropna</code>, <code>get_dummies</code>, <code>groupby</code></td></tr>
+      <tr><td><code>scipy</code></td><td>El spline del cuaderno 1</td><td><code>brentq</code>, <code>CubicSpline</code></td></tr>
+      <tr><td><code>scikit-learn</code></td><td>Modelos, validación y métricas</td><td><code>PolynomialFeatures</code>, <code>LinearRegression</code>, <code>train_test_split</code>, <code>LeaveOneOut</code>, <code>KFold</code>, <code>cross_val_score</code>, <code>StandardScaler</code>, <code>Pipeline</code>, <code>ElasticNet</code>, <code>ElasticNetCV</code>, <code>GridSearchCV</code>, <code>mean_squared_error</code></td></tr>
+      <tr><td><code>matplotlib</code></td><td>Gráficos</td><td><code>plot</code>, <code>scatter</code>, <code>errorbar</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <p><strong>Lo que viene.</strong> Las clases del 5 y del 6 de diciembre cierran Ridge y Lasso y empiezan los árboles de decisión, el <em>bagging</em> y el <em>boosting</em>. El capítulo de árboles de ISLP vuelve a usar Hitters, con el logaritmo del salario.</p>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 8: Ficha de repaso
+     ============================================================ -->
+<section class="parte" id="ficha">
+<div class="contenedor ancho">
+  <p class="parte__num">Ficha de repaso</p>
+  <h2>Todo lo que debes recordar, en una sola vista</h2>
+  <p class="suave">Esta ficha copia todas las cajas «Recuerda» de la lección.</p>
+  <p><button class="boton" type="button" id="imprimir-ficha">Imprimir la ficha</button>
+     <button class="boton boton--hueco" type="button" id="borrar-avance" title="Borra los retos resueltos guardados en este navegador">Borrar mis respuestas</button></p>
+  <div class="ficha" id="ficha-contenido"></div>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 9: Créditos y autorías
+     ============================================================ -->
+<section class="parte" id="creditos">
+<div class="contenedor">
+  <p class="parte__num">Créditos</p>
+  <h2>Créditos y autorías</h2>
+  <p>Esta página es material de estudio. Explica con otras palabras, con ejemplos y con laboratorios los cuadernos de la práctica; no los reemplaza.</p>
+  <h3>Material del curso</h3>
+  <ul class="lecturas">
+    <li><strong>Pavel Coronado Castellanos</strong>, profesor del curso «Introducción a Machine Learning para Ciencias Sociales», Diplomatura en Ciencia de Datos para las Ciencias Sociales y la Gestión Pública, Facultad de Ciencias Sociales, PUCP, 2026. Asistente del curso: Anderson Águila.</li>
+    <li>Práctica dirigida 2 (02-12-2026): cuadernos <em>1_sesgo_varianza.ipynb</em> (simulación del sesgo y la varianza con un spline de suavizado), <em>2_metodos_remuestreo.ipynb</em> (conjunto de validación, dejar uno fuera y 10 grupos) y <em>3_regularizacion_ridge_lasso.ipynb</em> (Ridge y Lasso), con la base <em>Hitters.csv</em>.</li>
+    <li>Coronado, P. (2026). <em>Machine Learning para las Ciencias Sociales: con aplicaciones en Python</em> (Material de Enseñanza n.º 16). Departamento de Economía, PUCP. Cap. 3 (págs. 35–50; figuras 3.1 y 3.2, págs. 41–42, generadas por el cuaderno 1) y cap. 4 (págs. 51–69; laboratorio de métodos de encogimiento desde la pág. 65).</li>
+  </ul>
+  <h3>Fuentes de los cuadernos y de los datos</h3>
+  <ul class="lecturas">
+    <li>James, G., Witten, D., Hastie, T., Tibshirani, R. y Taylor, J. (2023). <em>An Introduction to Statistical Learning with Applications in Python</em>. Springer. Laboratorio 5.3 (validación cruzada, desde la pág. 215), en el que se inspira el cuaderno 2, y laboratorio 6.5.2 (Ridge y Lasso con Hitters, págs. 273–280), que sigue el cuaderno 3.</li>
+    <li>Base <em>Hitters</em>: biblioteca StatLib, Universidad Carnegie Mellon; parte de los datos de la sesión de pósteres de la Sección de Gráficos de la American Statistical Association (1988). Salarios de <em>Sports Illustrated</em> (20 de abril de 1987); estadísticas de <em>The 1987 Baseball Encyclopedia Update</em> (Collier Books). Descripción de las variables según la documentación del paquete ISLP.</li>
+    <li>Mill, J. S. (1843). <em>A System of Logic</em>, libro III, cap. 8 (el método de la diferencia).</li>
+    <li>Herramientas de los cuadernos: NumPy, pandas, SciPy, Matplotlib y scikit-learn (Pedregosa y otros, 2011, <em>Journal of Machine Learning Research</em>, 12).</li>
+  </ul>
+  <h3>Lo propio de esta página</h3>
+  <p>Son de Diego Sime y Claude Code: los laboratorios, el detective de Hitters, las tablas de traducción Python ↔ idea ↔ Excel, la comparación en 200 particiones (parte 4), la equivalencia entre el \(\alpha\) de scikit-learn y el \(\lambda\) de la lección 3, y las notas sobre el problema numérico de los polinomios. El script <code>fuente/datos_leccion_04.py</code> repite los tres cuadernos con las mismas semillas, comprueba los números que imprimen y calcula los datos de los laboratorios. Fórmulas: KaTeX (licencia MIT). Tipografías: Newsreader y Schibsted Grotesk (SIL Open Font License).</p>
+  <h3>Licencia</h3>
+  <p>La licencia MIT del repositorio cubre solo el código y el texto propios. Los cuadernos, la base y las obras citadas pertenecen a sus autores.</p>
+</div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="contenedor">
+    <p>Aprendizaje de Machine Learning · Material de estudio basado en la práctica dirigida 2 del curso del <strong>prof. Pavel Coronado Castellanos</strong> (PUCP, 2026). Texto en lenguaje simple, según el estándar ASD-STE100 adaptado al español.</p>
+    <p>Elaborado por Diego Sime con Claude Code · <a href="#creditos">Créditos y autorías</a> · <a href="leccion-03.html">Lección 3</a> · <a href="index.html">Volver al curso</a> · <a href="https://github.com/diegosimemirror/aprendizaje_ML">Código en GitHub</a></p>
+  </div>
+</footer>
+
+<style>
+  /* Estilos propios de la lección 4: tabla del detective. */
+  table.detective td, table.detective th { cursor: pointer; white-space: nowrap; }
+  table.detective th { text-transform: none; letter-spacing: 0; font-family: Consolas, "Courier New", monospace; font-size: 0.8rem; }
+  table.detective td:hover, table.detective th:hover { background: var(--acento-suave); }
+  table.detective .hallado { background: var(--recuerda-fondo); outline: 2px solid var(--recuerda); outline-offset: -2px; font-weight: 700; }
+  table.detective .vacio { color: var(--tinta-suave); font-style: italic; }
+</style>
+</body>
+</html>
