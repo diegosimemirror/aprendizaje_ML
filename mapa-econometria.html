@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mapa conceptual de econometría · Clase 1</title>
+<meta name="description" content="Mapa conceptual de la clase 1 de econometría aplicada: de la pregunta causal a la estimación con incertidumbre. Cada concepto con un ejemplo sencillo y el enlace a su sección.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3 Q8 16 15 3' fill='none' stroke='%234338ca' stroke-width='2.2'/%3E%3Ccircle cx='11' cy='8.6' r='2' fill='%23d97706'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="recursos/estilos.css">
+<script>try{var t=localStorage.getItem('aprendizaje-ml-tema');if(t)document.documentElement.setAttribute('data-tema',t);}catch(e){}</script>
+<!-- Herramientas compartidas (tema y barra), los conceptos del mapa y el motor que lo dibuja. -->
+<script defer src="recursos/comun.js"></script>
+<script defer src="recursos/datos-mapa-econometria.js"></script>
+<script defer src="recursos/mapa.js"></script>
+</head>
+<body data-leccion="mapa-econometria">
+
+<!-- ============================================================
+     PROCESO 1: Barra superior
+     ============================================================ -->
+<header class="barra">
+  <div class="barra__fila">
+    <a class="barra__curso" href="index.html">Aprendizaje de ML</a>
+    <nav class="barra__partes" aria-label="Partes de la página">
+      <a href="#inicio">Inicio</a>
+      <a href="#mapa">Mapa</a>
+      <a href="#frases">En frases</a>
+      <a href="#conceptos">Conceptos</a>
+      <a href="#creditos">Créditos</a>
+    </nav>
+    <button class="barra__tema" id="boton-tema" type="button" aria-label="Cambiar entre modo claro y oscuro">◐</button>
+  </div>
+  <div class="barra__avance" id="avance"></div>
+</header>
+
+<main>
+
+<!-- ============================================================
+     PROCESO 2: Portada, autoría y cómo leer el mapa
+     ============================================================ -->
+<section class="contenedor" id="inicio">
+  <div class="portada">
+    <p class="portada__etiqueta">Mapa conceptual · Taller de Introducción a la Econometría Aplicada</p>
+    <h1>El mapa de la clase 1</h1>
+    <p class="portada__sub">De una pregunta sobre la realidad a una estimación con su incertidumbre. El mapa se abre en dos caminos: qué queremos saber (la pregunta causal) y qué podemos observar (los datos). Los dos se juntan cuando pasamos de la muestra a la población.</p>
+    <div class="portada__datos">
+      <span>Clase 1 (26 de noviembre de 2026)</span>
+      <span>Prof. Alfonso Rodríguez (QLAB · PUCP)</span>
+      <span>25 conceptos y 30 relaciones</span>
+    </div>
+  </div>
+
+  <aside class="caja caja--autoria" aria-labelledby="titulo-autoria">
+    <p class="caja__titulo" id="titulo-autoria">Autoría y fuentes</p>
+    <p>Los conceptos son los de la clase 1, «Fundamentos de econometría y repaso estadístico», del <strong>prof. Alfonso Rodríguez</strong> para el «Taller de Introducción a la Econometría Aplicada» (QLAB–PUCP, 2026). Los ejemplos vienen de la <a href="econometria-01.html">lección de la clase 1</a> de este sitio: los estudios de Amaya, Cozzubo, Cueto y Hernández (Barrio Seguro), Yamada (retornos a la educación) y Bernal, Costa y Ritter (SIS), y la ENAHO 2023 del INEI.</p>
+    <p>Mapa, ejemplos y código: <strong>Diego Sime con Claude Code</strong>, como material de estudio. <a href="#creditos">Ver los créditos</a>.</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">Cómo leer este mapa</p>
+    <ul>
+      <li><strong>Empieza arriba, en «La realidad».</strong> Un barrio, una persona, un programa público. De ahí salen dos caminos: a la izquierda, la pregunta causal; a la derecha, los datos.</li>
+      <li><strong>Cada flecha es una frase.</strong> Lee el concepto de salida, la frase pequeña y el concepto de llegada: «Efecto causal · exige imaginar el · contrafactual».</li>
+      <li><strong>Pasa el mouse (o toca) un concepto.</strong> Se iluminan sus vecinos y aparece una tarjeta con un ejemplo y el enlace a la sección donde se estudia. Haz clic para dejar la tarjeta fija; Escape la cierra.</li>
+      <li><strong>El recuadro punteado «Predecir»</strong> lleva al mapa de Machine Learning: allí sigue ese camino. Las fórmulas no están aquí: están en la lección.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ============================================================
+     PROCESO 3: El mapa
+     Insumo:    recursos/datos-mapa-econometria.js
+     Resultado: el mapa dibujado por recursos/mapa.js
+     ============================================================ -->
+<section id="mapa" aria-label="Mapa conceptual">
+  <div class="mapa-marco">
+    <div class="mapa-lienzo" id="mapa-lienzo">
+      <svg class="mapa-aristas" id="mapa-aristas" aria-hidden="true"></svg>
+      <div class="mapa-tarjeta" id="mapa-tarjeta" role="region" aria-live="polite" hidden></div>
+    </div>
+  </div>
+  <p class="mapa-desliza">Desliza hacia los lados para recorrer el mapa. Más abajo está el mismo mapa en frases.</p>
+</section>
+
+<!-- ============================================================
+     PROCESO 4: El mapa en frases y los conceptos, uno por uno
+     ============================================================ -->
+<section class="parte" id="frases">
+<div class="contenedor">
+  <p class="parte__num">Para leer sin mouse</p>
+  <h2>El mapa en frases</h2>
+  <p>Cada flecha del mapa, escrita como una oración. Leídas en orden, cuentan el recorrido de la clase.</p>
+  <div id="mapa-frases"></div>
+</div>
+</section>
+
+<section class="parte" id="conceptos">
+<div class="contenedor">
+  <p class="parte__num">Consulta</p>
+  <h2>Los conceptos, uno por uno</h2>
+  <p>La misma información de las tarjetas: qué es, un ejemplo y dónde se estudia.</p>
+  <div id="mapa-conceptos"></div>
+</div>
+</section>
+
+<!-- ============================================================
+     PROCESO 5: Créditos
+     ============================================================ -->
+<section class="parte" id="creditos">
+<div class="contenedor">
+  <p class="parte__num">Créditos</p>
+  <h2>Créditos y autorías</h2>
+  <ul class="lecturas">
+    <li><strong>Alfonso Rodríguez</strong>, profesor del «Taller de Introducción a la Econometría Aplicada», Diplomatura en Ciencia de Datos para las Ciencias Sociales y la Gestión Pública, QLAB–PUCP, 2026. Los conceptos y su orden siguen sus diapositivas de la clase 1, sus módulos 1 y 2 del Taller de Econometría y el archivo <em>Modulo2.do</em>.</li>
+    <li>Estudios de la clase: Amaya, Cozzubo, Cueto y Hernández (2021), sobre Barrio Seguro; Yamada (2007), sobre los retornos a la educación; Bernal, Costa y Ritter (informe CIES), sobre el SIS y la salud infantil. Datos: ENAHO 2023, módulo 500 (INEI).</li>
+    <li>Los ejemplos vienen de la <a href="econometria-01.html">lección de la clase 1</a>, cuya sección de créditos detalla cada fuente. El mapa sigue la idea de los mapas conceptuales de Joseph D. Novak: conceptos unidos por frases de enlace que forman proposiciones.</li>
+  </ul>
+  <p>Mapa, ejemplos y código: Diego Sime con Claude Code (Anthropic), diciembre de 2026. La licencia MIT del repositorio cubre solo el código y el texto propios.</p>
+</div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="contenedor">
+    <p>Aprendizaje de econometría · Mapa conceptual de la clase 1 del taller del <strong>prof. Alfonso Rodríguez</strong> (QLAB–PUCP, 2026). Texto en lenguaje simple, según el estándar ASD-STE100 adaptado al español.</p>
+    <p>Elaborado por Diego Sime con Claude Code · <a href="mapa-ml.html">Mapa de Machine Learning</a> · <a href="index.html">Volver al curso</a> · <a href="https://github.com/diegosimemirror/aprendizaje_ML">Código en GitHub</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -17,6 +17,8 @@ Cada lección va **del problema a la fórmula** y **del código a la idea**: una
 | Machine Learning | 4 | Elegir el modelo con código: práctica dirigida 2 (simulación del sesgo y la varianza, validación cruzada, Ridge y Lasso con Hitters) | `leccion-04.html` |
 | Econometría | 1 | De una pregunta a una estimación con incertidumbre (clase 1) | `econometria-01.html` |
 
+Mapas conceptuales: `mapa-ml.html` (lecciones 1 a 4 de Machine Learning) y `mapa-econometria.html` (clase 1 de econometría). Cada concepto muestra un ejemplo sin fórmulas y enlaza a la sección de la lección donde se estudia.
+
 ## Estructura
 
 ```
@@ -26,12 +28,15 @@ leccion-02.html                  lección 2 de ML
 leccion-03.html                  lección 3 de ML
 leccion-04.html                  lección 4 de ML
 econometria-01.html              clase 1 de econometría
+mapa-ml.html                     mapa conceptual de las lecciones 1 a 4 de ML
+mapa-econometria.html            mapa conceptual de la clase 1 de econometría
 recursos/estilos.css             aspecto de todas las páginas
 recursos/comun.js                herramientas compartidas desde la lección 2: gráficos, 3D, retos, fórmulas
 recursos/leccion-02.js           laboratorios de la lección 2
 recursos/leccion-03.js           laboratorios de la lección 3 (simulan sus datos en el navegador, con semilla fija)
 recursos/leccion-04.js           laboratorios de la lección 4
 recursos/econometria-01.js       laboratorios de la clase 1 de econometría
+recursos/mapa.js                 dibuja un mapa conceptual a partir de recursos/datos-mapa-*.js (conceptos, relaciones y ejemplos)
 recursos/datos-*.js              datos de los laboratorios, calculados en Python con las bases de cada clase
 fuente/datos_leccion_04.py       repite los cuadernos de la práctica dirigida 2, comprueba sus números y genera datos-leccion-04.js
 ```
