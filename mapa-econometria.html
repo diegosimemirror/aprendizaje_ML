@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mapa conceptual de econometría · Clase 1</title>
-<meta name="description" content="Mapa conceptual de la clase 1 de econometría aplicada: de la pregunta causal a la estimación con incertidumbre. Cada concepto con un ejemplo sencillo y el enlace a su sección.">
+<title>Mapa conceptual de econometría · Clases 1 y 2</title>
+<meta name="description" content="Mapa conceptual de las clases 1 y 2 de econometría aplicada: de la pregunta causal a la estimación con incertidumbre, y de ahí a la regresión lineal simple y múltiple. Cada concepto con un ejemplo sencillo y el enlace a su sección.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3 Q8 16 15 3' fill='none' stroke='%234338ca' stroke-width='2.2'/%3E%3Ccircle cx='11' cy='8.6' r='2' fill='%23d97706'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="recursos/estilos.css">
 <script>try{var t=localStorage.getItem('aprendizaje-ml-tema');if(t)document.documentElement.setAttribute('data-tema',t);}catch(e){}</script>
@@ -41,25 +41,25 @@
 <section class="contenedor" id="inicio">
   <div class="portada">
     <p class="portada__etiqueta">Mapa conceptual · Taller de Introducción a la Econometría Aplicada</p>
-    <h1>El mapa de la clase 1</h1>
-    <p class="portada__sub">De una pregunta sobre la realidad a una estimación con su incertidumbre. El mapa se abre en dos caminos: qué queremos saber (la pregunta causal) y qué podemos observar (los datos). Los dos se juntan cuando pasamos de la muestra a la población.</p>
+    <h1>El mapa de las clases 1 y 2</h1>
+    <p class="portada__sub">De una pregunta sobre la realidad a una estimación con su incertidumbre. El mapa se abre en dos caminos: qué queremos saber (la pregunta causal) y qué podemos observar (los datos). Los dos se juntan cuando pasamos de la muestra a la población. Abajo, la clase 2: la regresión, que compara con lo demás constante.</p>
     <div class="portada__datos">
-      <span>Clase 1 (26 de noviembre de 2026)</span>
+      <span>Clases 1 y 2 (26 de noviembre y 3 de diciembre de 2026)</span>
       <span>Prof. Alfonso Rodríguez (QLAB · PUCP)</span>
-      <span>25 conceptos y 30 relaciones</span>
+      <span>39 conceptos y 48 relaciones</span>
     </div>
   </div>
 
   <aside class="caja caja--autoria" aria-labelledby="titulo-autoria">
     <p class="caja__titulo" id="titulo-autoria">Autoría y fuentes</p>
-    <p>Los conceptos son los de la clase 1, «Fundamentos de econometría y repaso estadístico», del <strong>prof. Alfonso Rodríguez</strong> para el «Taller de Introducción a la Econometría Aplicada» (QLAB–PUCP, 2026). Los ejemplos vienen de la <a href="econometria-01.html">lección de la clase 1</a> de este sitio: los estudios de Amaya, Cozzubo, Cueto y Hernández (Barrio Seguro), Yamada (retornos a la educación) y Bernal, Costa y Ritter (SIS), y la ENAHO 2023 del INEI.</p>
+    <p>Los conceptos son los de la clase 1, «Fundamentos de econometría y repaso estadístico», y de la clase 2, «Regresión lineal simple y múltiple», del <strong>prof. Alfonso Rodríguez</strong> para el «Taller de Introducción a la Econometría Aplicada» (QLAB–PUCP, 2026). Los ejemplos vienen de las lecciones de la <a href="econometria-01.html">clase 1</a> y de la <a href="econometria-02.html">clase 2</a> de este sitio: los estudios de Amaya, Cozzubo, Cueto y Hernández (Barrio Seguro), Yamada (retornos a la educación) y Bernal, Costa y Ritter (SIS), y la ENAHO 2023 del INEI.</p>
     <p>Mapa, ejemplos y código: <strong>Diego Sime con Claude Code</strong>, como material de estudio. <a href="#creditos">Ver los créditos</a>.</p>
   </aside>
 
   <aside class="caja caja--clase">
     <p class="caja__titulo">Cómo leer este mapa</p>
     <ul>
-      <li><strong>Empieza arriba, en «La realidad».</strong> Un barrio, una persona, un programa público. De ahí salen dos caminos: a la izquierda, la pregunta causal; a la derecha, los datos.</li>
+      <li><strong>Empieza arriba, en «La realidad».</strong> Un barrio, una persona, un programa público. De ahí salen dos caminos: a la izquierda, la pregunta causal; a la derecha, los datos. La zona de abajo es la clase 2: empieza en «Regresión» y baja a «Mínimos cuadrados (MCO)».</li>
       <li><strong>Cada flecha es una frase.</strong> Lee el concepto de salida, la frase pequeña y el concepto de llegada: «Efecto causal · exige imaginar el · contrafactual».</li>
       <li><strong>Pasa el mouse (o toca) un concepto.</strong> Se iluminan sus vecinos y aparece una tarjeta con un ejemplo y el enlace a la sección donde se estudia. Haz clic para dejar la tarjeta fija; Escape la cierra.</li>
       <li><strong>El recuadro punteado «Predecir»</strong> lleva al mapa de Machine Learning: allí sigue ese camino. Las fórmulas no están aquí: están en la lección.</li>
@@ -111,9 +111,9 @@
   <p class="parte__num">Créditos</p>
   <h2>Créditos y autorías</h2>
   <ul class="lecturas">
-    <li><strong>Alfonso Rodríguez</strong>, profesor del «Taller de Introducción a la Econometría Aplicada», Diplomatura en Ciencia de Datos para las Ciencias Sociales y la Gestión Pública, QLAB–PUCP, 2026. Los conceptos y su orden siguen sus diapositivas de la clase 1, sus módulos 1 y 2 del Taller de Econometría y el archivo <em>Modulo2.do</em>.</li>
+    <li><strong>Alfonso Rodríguez</strong>, profesor del «Taller de Introducción a la Econometría Aplicada», Diplomatura en Ciencia de Datos para las Ciencias Sociales y la Gestión Pública, QLAB–PUCP, 2026. Los conceptos y su orden siguen sus diapositivas de las clases 1 y 2, sus módulos 1 a 4 del Taller de Econometría y los archivos <em>Modulo2.do</em>, <em>Modulo3.do</em> y <em>Modulo4.do</em>. Las diapositivas de la clase 2 citan a Gujarati y Porter (2009), <em>Econometría</em>.</li>
     <li>Estudios de la clase: Amaya, Cozzubo, Cueto y Hernández (2021), sobre Barrio Seguro; Yamada (2007), sobre los retornos a la educación; Bernal, Costa y Ritter (informe CIES), sobre el SIS y la salud infantil. Datos: ENAHO 2023, módulo 500 (INEI).</li>
-    <li>Los ejemplos vienen de la <a href="econometria-01.html">lección de la clase 1</a>, cuya sección de créditos detalla cada fuente. El mapa sigue la idea de los mapas conceptuales de Joseph D. Novak: conceptos unidos por frases de enlace que forman proposiciones.</li>
+    <li>Los ejemplos vienen de las lecciones de la <a href="econometria-01.html">clase 1</a> y de la <a href="econometria-02.html">clase 2</a>; sus secciones de créditos detallan cada fuente. Las cifras de la clase 2 se calcularon de nuevo con la ENAHO 2023, sin el código 999999. El mapa sigue la idea de los mapas conceptuales de Joseph D. Novak: conceptos unidos por frases de enlace que forman proposiciones.</li>
   </ul>
   <p>Mapa, ejemplos y código: Diego Sime con Claude Code (Anthropic), diciembre de 2026. La licencia MIT del repositorio cubre solo el código y el texto propios.</p>
 </div>
@@ -123,8 +123,8 @@
 
 <footer class="pie">
   <div class="contenedor">
-    <p>Aprendizaje de econometría · Mapa conceptual de la clase 1 del taller del <strong>prof. Alfonso Rodríguez</strong> (QLAB–PUCP, 2026). Texto en lenguaje simple, según el estándar ASD-STE100 adaptado al español.</p>
-    <p>Elaborado por Diego Sime con Claude Code · <a href="mapa-ml.html">Mapa de Machine Learning</a> · <a href="index.html">Volver al curso</a> · <a href="https://github.com/diegosimemirror/aprendizaje_ML">Código en GitHub</a></p>
+    <p>Aprendizaje de econometría · Mapa conceptual de las clases 1 y 2 del taller del <strong>prof. Alfonso Rodríguez</strong> (QLAB–PUCP, 2026). Texto en lenguaje simple, según el estándar ASD-STE100 adaptado al español.</p>
+    <p>Elaborado por Diego Sime con Claude Code · <a href="econometria-01.html">Clase 1</a> · <a href="econometria-02.html">Clase 2</a> · <a href="mapa-ml.html">Mapa de Machine Learning</a> · <a href="index.html">Volver al curso</a> · <a href="https://github.com/diegosimemirror/aprendizaje_ML">Código en GitHub</a></p>
   </div>
 </footer>
 

@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="es" class="tema-tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comparar con lo demás constante · Econometría 2</title>
+<meta name="description" content="Lección interactiva de econometría: regresión lineal simple y múltiple con la ENAHO 2023, desde el problema real hasta la fórmula.">
+<meta property="og:title" content="Comparar con lo demás constante · Econometría 2">
+<meta property="og:description" content="Horas, sexo, edad, educación y área: la regresión lineal con 24 868 trabajadores peruanos, laboratorio por laboratorio.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2308090c'/%3E%3Cpath d='M2 12 L14 4' stroke='%23a0f5e9' stroke-width='2'/%3E%3Ccircle cx='5' cy='8' r='1.4' fill='%23fff'/%3E%3Ccircle cx='11' cy='9' r='1.4' fill='%23fff'/%3E%3C/svg%3E">
+
+<!-- KaTeX: dibuja las fórmulas matemáticas escritas entre \( \) y \[ \]. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+<!-- Estilos del curso y, encima, el tema editorial de esta lección (inspirado en MIT Technology Review). -->
+<link rel="stylesheet" href="recursos/estilos.css">
+<link rel="stylesheet" href="recursos/tema-tr.css">
+<!-- Tema guardado (claro u oscuro): se aplica antes de dibujar la página, para evitar un parpadeo. -->
+<script>try{var t=localStorage.getItem('aprendizaje-ml-tema');if(t)document.documentElement.setAttribute('data-tema',t);}catch(e){}</script>
+
+<!-- Estilos propios de esta lección: tabla de modelos y tabla de variables. -->
+<style>
+.variables { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 1.2em 0; border-top: 2px solid var(--tinta); }
+.variable { border-bottom: 1px solid var(--linea); padding: 12px 14px 12px 0; font-family: var(--letra-titulos); font-size: 0.92rem; line-height: 1.45; }
+.variable b { display: block; font-family: var(--letra-mono); font-size: 0.72rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--acento); margin-bottom: 4px; }
+.variable code { font-size: 0.8rem; }
+@media (max-width: 820px) { .variables { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .variables { grid-template-columns: 1fr; } }
+.modelo-cifras { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; margin: 12px 0 4px; border-top: 1px solid var(--tinta); border-bottom: 1px solid var(--tinta); }
+.modelo-cifras div { padding: 8px 6px; font-variant-numeric: tabular-nums; }
+.modelo-cifras small { display: block; font-family: var(--letra-mono); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--tinta-suave); }
+.modelo-cifras strong { font-size: 1.08rem; font-weight: 700; }
+@media (max-width: 640px) { .modelo-cifras { grid-template-columns: repeat(3, 1fr); } }
+table.datos td.sube { color: var(--mal); }
+table.datos td.baja { color: var(--bien); }
+table.datos tr.gana td { background: var(--acento-suave); }
+#modelo-tabla { min-width: 660px; } #modelo-ganadores { min-width: 640px; } #base-tabla { min-width: 540px; }
+.lab select { font: inherit; padding: 5px 8px; border: 1px solid var(--tinta); background: var(--papel-2); color: var(--tinta); border-radius: 0; }
+</style>
+
+<!-- Herramientas compartidas, datos de la ENAHO 2023 y laboratorios de esta lección. -->
+<script defer src="recursos/comun.js"></script>
+<script defer src="recursos/datos-econometria-02.js"></script>
+<script defer src="recursos/econometria-02.js"></script>
+</head>
+<body data-leccion="econometria-02">
+
+<!-- ============================================================
+     PROCESO 1: Barra superior
+     Insumo:    nombre del curso, partes de la lección
+     Resultado: barra fija con el índice, el contador de retos y el avance de lectura
+     ============================================================ -->
+<header class="barra">
+  <div class="barra__fila">
+    <a class="barra__curso" href="index.html">Aprendizaje de ML</a>
+    <nav class="barra__partes" aria-label="Partes de la lección">
+      <a href="#p0">Inicio</a>
+      <a href="#p1">1 · La recta</a>
+      <a href="#p2">2 · Leer</a>
+      <a href="#p3">3 · R²</a>
+      <a href="#p4">4 · Supuestos</a>
+      <a href="#p5">5 · Lo demás constante</a>
+      <a href="#p6">6 · Categorías</a>
+      <a href="#p7">7 · Elegir</a>
+      <a href="#p8">8 · El código</a>
+      <a href="#cierre">Cierre</a>
+      <a href="#ficha">Ficha</a>
+      <a href="#creditos">Créditos</a>
+    </nav>
+    <span class="barra__retos" id="contador-retos" title="Retos resueltos">0 retos</span>
+    <button class="barra__tema" id="boton-tema" type="button" title="Modo claro u oscuro" aria-label="Cambiar entre modo claro y oscuro">◐</button>
+  </div>
+  <div class="barra__avance" id="avance"></div>
+</header>
+
+<main>
+
+<!-- ============================================================
+     PROCESO 2: Portada y parte 0. El proyecto
+     Insumo:    la pregunta de la clase y la ENAHO 2023 (módulo 500)
+     Resultado: el problema real, las variables y la primera mirada a los datos
+     ============================================================ -->
+<section class="contenedor" id="p0">
+  <div class="portada">
+    <p class="portada__etiqueta">Econometría 2 · Taller de Introducción a la Econometría Aplicada</p>
+    <h1>Comparar con lo demás constante</h1>
+    <p class="portada__sub">¿Por qué una trabajadora rural gana menos que un trabajador de la ciudad? ¿Por sus horas, su edad, su educación o por ser mujer? La clase 2 respondió con regresiones sobre la ENAHO 2023. Esta página rehace ese camino desde el problema: primero los datos, después la idea y al final la fórmula.</p>
+    <div class="portada__datos">
+      <span>Clase 2: «Regresión lineal simple y múltiple»</span>
+      <span>Prof. Alfonso Rodríguez (QLAB · PUCP)</span>
+      <span>3 de diciembre de 2026</span>
+      <span>Lectura activa: 90 a 120 minutos</span>
+    </div>
+  </div>
+
+  <aside class="caja caja--autoria" aria-labelledby="titulo-autoria">
+    <p class="caja__titulo" id="titulo-autoria">Autoría y fuentes</p>
+    <p>Esta lección se basa en el material del <strong>prof. Alfonso Rodríguez</strong> para el «Taller de Introducción a la Econometría Aplicada» (Diplomatura en Ciencia de Datos para las Ciencias Sociales y la Gestión Pública, QLAB–PUCP, 2026): sus diapositivas de la <em>Clase 2 · Regresión lineal simple y múltiple</em> (módulos 3 y 4) y los archivos de comandos <code>Modulo3.do</code> y <code>Modulo4.do</code>. Las diapositivas citan a <strong>Gujarati y Porter (2009)</strong>, <em>Econometría</em>.</p>
+    <p>Los datos son de la <strong>Encuesta Nacional de Hogares (ENAHO) 2023 del INEI</strong>, módulo 500. El método de la página sigue a <strong>Hans Freudenthal</strong>. El diseño se inspira en la paleta y la tipografía de <em>MIT Technology Review</em>; la página no tiene relación con esa revista.</p>
+    <p>Texto, laboratorios y código: <strong>Diego Sime con Claude Code</strong>, como material de estudio. Los errores son nuestros, no del profesor ni de los autores citados. <a href="#creditos">Ver todos los créditos</a>.</p>
+  </aside>
+
+  <aside class="caja caja--metodo">
+    <p class="caja__titulo">Cómo está hecha esta página</p>
+    <p>Hans Freudenthal (1905–1990), matemático neerlandés, propuso que la matemática no se enseñe como un producto terminado. Para él, quien aprende debe <strong>reinventarla</strong>, guiado, a partir de situaciones reales. Su escuela se llama <em>educación matemática realista</em>. Treffers (1987) describió dos movimientos: la matematización <strong>horizontal</strong> va de la situación real al lenguaje matemático (una nube de trabajadores se vuelve una recta); la <strong>vertical</strong> trabaja dentro de la matemática (la recta se vuelve mínimos cuadrados, y los mínimos cuadrados, una fórmula).</p>
+    <p>Por eso cada parte tiene el mismo orden: <strong>1)</strong> un problema con datos peruanos; <strong>2)</strong> un laboratorio donde pruebas tu propia solución; <strong>3)</strong> la idea recibe su nombre; <strong>4)</strong> al final, la fórmula, con cada símbolo explicado. Es la idea que usan plataformas como Brilliant: resolver antes de leer la definición.</p>
+  </aside>
+
+  <h2 style="margin-top:1.4em">El proyecto: ¿de qué depende el ingreso?</h2>
+  <p>En la <a href="econometria-01.html#p5">clase 1</a> comparaste dos promedios: los hombres ganan más que las mujeres. Pero hombres y mujeres también difieren en horas, edad, educación y lugar de trabajo. ¿Qué parte de la brecha queda cuando comparas personas <em>parecidas en todo lo demás</em>? Esa es la pregunta de la clase 2. La herramienta para responderla es la <strong>regresión lineal</strong>.</p>
+  <p>Los datos son las respuestas de los trabajadores a la ENAHO 2023. Cada fila es una persona. Para cada una, la clase usa seis datos:</p>
+
+  <div class="variables">
+    <div class="variable"><b>Ingreso mensual</b>Lo que gana en su ocupación principal. <code>p524a1</code> × 30, 4, 2 o 1 según <code>p523</code> (pago diario, semanal, quincenal o mensual).</div>
+    <div class="variable"><b>Horas al mes</b>Horas trabajadas la semana pasada × 4. <code>p513t</code>.</div>
+    <div class="variable"><b>Mujer</b>1 si es mujer; 0 si es hombre. <code>p207</code>.</div>
+    <div class="variable"><b>Edad</b>Años cumplidos. <code>p208a</code>.</div>
+    <div class="variable"><b>Nivel educativo</b>12 categorías, de «sin nivel» a «maestría o doctorado». <code>p301a</code>.</div>
+    <div class="variable"><b>Rural</b>1 si vive en los estratos 6 a 8 (área rural); 0 si es urbano. <code>estrato</code>.</div>
+  </div>
+
+  <p>De las 86 654 personas del archivo, <strong>25 232</strong> tienen los seis datos: son las que reportan un ingreso. Pero 364 de ellas tienen el código <strong>999999</strong> en el ingreso, que en la ENAHO no es un monto: significa «no sabe» o «no responde». Ya lo encontraste en la <a href="econometria-01.html#p4">parte 4 de la clase 1</a>. La clase 2 conservó esas filas; esta página las quita y trabaja con <strong>24 868 trabajadores</strong>. La <a href="#p8">parte 8</a> compara los dos resultados.</p>
+
+  <figure class="lab lab--ancho" id="demo-nube">
+    <p class="lab__titulo">Laboratorio 1 · 600 trabajadores peruanos</p>
+    <p class="lab__guia">Cada punto es un trabajador de la ENAHO 2023, elegido al azar entre los 24 868. A la derecha, más horas al mes; arriba, más ingreso. Cambia la escala del ingreso y mira cómo cambia la nube.</p>
+    <canvas id="nube-lienzo" aria-label="Nube de puntos: horas trabajadas al mes e ingreso mensual de 600 trabajadores"></canvas>
+    <div class="lab__controles" role="group" aria-label="Escala del ingreso">
+      <button class="boton boton--hueco" type="button" data-escala="soles" aria-pressed="true">Ingreso en soles</button>
+      <button class="boton boton--hueco" type="button" data-escala="log" aria-pressed="false">Logaritmo del ingreso</button>
+      <button class="boton boton--hueco" type="button" id="nube-recta" aria-pressed="false">Mostrar la recta de la clase</button>
+    </div>
+    <p class="lab__lectura" id="nube-lectura" aria-live="polite"></p>
+    <p class="nota-pie">ENAHO 2023 (INEI), módulo 500. Muestra fija de 600 trabajadores sin el código 999999. La recta se calcula con los 24 868.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="e0">
+    <p class="caja__titulo">Reto 0.1</p>
+    <p>Con el ingreso en soles, ¿cómo se reparten los puntos?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira la altura de la mayoría de los puntos y compárala con los pocos que están muy arriba.">Parejos entre S/ 0 y S/ 8 000</button>
+      <button class="opcion" type="button" data-correcta>Casi todos abajo, con unos pocos muy arriba</button>
+      <button class="opcion" type="button" data-pista="Hay pocos puntos arriba, pero muy lejos de los demás.">Casi todos arriba</button>
+    </div>
+    <p class="respuesta">Correcto. La mediana es S/ 1 200 al mes, pero algunos trabajadores ganan cinco o diez veces eso. Una distribución así se llama <strong>asimétrica a la derecha</strong>. Los pocos puntos altos arrastrarían una recta trazada en soles.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="e1">
+    <p class="caja__titulo">Reto 0.2</p>
+    <p>Pasa al logaritmo del ingreso. Subir de S/ 500 a S/ 1 000 y subir de S/ 4 000 a S/ 8 000: ¿cuánto sube el logaritmo en cada caso?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="El logaritmo convierte multiplicar en sumar: duplicar siempre suma lo mismo.">Mucho más en el segundo caso: son S/ 4 000 más</button>
+      <button class="opcion" type="button" data-correcta>Lo mismo: en los dos casos el ingreso se duplica</button>
+      <button class="opcion" type="button" data-pista="Calcula ln(1 000) − ln(500) y ln(8 000) − ln(4 000).">Más en el primer caso</button>
+    </div>
+    <p class="respuesta">Correcto. En los dos casos el logaritmo sube \(\ln 2 \approx 0{,}69\). El logaritmo mide los cambios <strong>en proporción</strong>, no en soles. Por eso la clase usa \(\ln(\text{ingreso})\): una diferencia de logaritmos se lee como una diferencia en porcentaje (parte 2). Además, la nube se vuelve más simétrica.</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 0 · El proyecto">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>La pregunta: ¿cuánto cambia el ingreso con cada característica, <strong>comparando personas parecidas en lo demás</strong>?</li>
+      <li>Antes de estimar, revisa los <strong>faltantes disfrazados</strong>: 364 ingresos con 999999 («no sabe / no responde»).</li>
+      <li>El ingreso es <strong>asimétrico</strong>: pocos ganan mucho. El logaritmo mide cambios en proporción y lo vuelve más simétrico.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Clase 2, diapositivas 2 (el modelo de regresión simple) y 31 (la ecuación de Mincer). <code>Modulo3.do</code>: carga de la ENAHO, ingreso mensual, horas al mes y el primer gráfico de dispersión.</p>
+  </aside>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 3: Parte 1. Una recta entre los puntos
+     Insumo:    12 trabajadores reales y los 24 868 de la muestra
+     Resultado: la idea de residuo, el criterio de mínimos cuadrados y la recta de la clase
+     ============================================================ -->
+<section class="parte" id="p1">
+<div class="contenedor">
+  <p class="parte__num">Parte 1</p>
+  <h2>Una recta entre los puntos</h2>
+  <p class="parte__pregunta">Si tuvieras que trazar una sola recta entre los puntos, ¿cuál elegirías? ¿Y por qué esa?</p>
+
+  <p>Empieza con pocos datos. El laboratorio muestra 12 trabajadores reales de la ENAHO. Arrastra los dos círculos naranjas para mover tu recta. Antes de pulsar ningún botón, intenta responder: ¿qué hace que una recta sea «buena»?</p>
+
+  <figure class="lab lab--ancho" id="demo-mco">
+    <p class="lab__titulo">Laboratorio 2 · Traza la recta de 12 trabajadores</p>
+    <p class="lab__guia">Arrastra los dos círculos naranjas, o usa los controles. La línea vertical de cada punto es su <strong>residuo</strong>: lo que tu recta no explica. Activa los cuadrados: el área de cada cuadrado es su residuo al cuadrado.</p>
+    <canvas id="mco-lienzo" aria-label="Doce trabajadores, tu recta y los residuos"></canvas>
+    <div class="leyenda"><span style="--c:var(--g-serie2)">Tu recta</span><span style="--c:var(--g-serie4)">Residuos y sus cuadrados</span><span style="--c:var(--g-serie1)">Recta de mínimos cuadrados</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="mco-a">Altura a las 40 horas:</label><input type="range" id="mco-a" min="5.2" max="8" step="0.01" value="6.9"><output id="mco-a-out"></output></div>
+      <div class="lab__control"><label for="mco-b">Altura a las 260 horas:</label><input type="range" id="mco-b" min="5.2" max="8" step="0.01" value="6.5"><output id="mco-b-out"></output></div>
+    </div>
+    <div class="lab__controles">
+      <button class="boton boton--hueco" type="button" id="mco-cuadrados" aria-pressed="false">Mostrar los cuadrados</button>
+      <button class="boton boton--hueco" type="button" id="mco-media">Recta horizontal en la media</button>
+      <button class="boton" type="button" id="mco-mejor">Mostrar la recta de mínimos cuadrados</button>
+    </div>
+    <p class="lab__lectura" id="mco-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="e2">
+    <p class="caja__titulo">Reto 1.1</p>
+    <p>¿Por qué no basta con sumar los residuos y buscar la recta con la suma más pequeña?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Prueba con la recta horizontal en la media: algunos residuos son positivos y otros negativos.">Porque la suma siempre es muy grande</button>
+      <button class="opcion" type="button" data-correcta>Porque los residuos positivos y negativos se cancelan</button>
+      <button class="opcion" type="button" data-pista="El problema no es el cálculo, sino el signo de cada residuo.">Porque es difícil de calcular</button>
+    </div>
+    <p class="respuesta">Correcto. Una recta muy mala puede dejar residuos de +2 y −2 que suman 0. Hace falta una medida que no tenga signo. Elevar al cuadrado elimina el signo y, además, castiga más los errores grandes: un residuo de 2 pesa 4; uno de 0,5 pesa 0,25.</p>
+  </aside>
+
+  <h3>El criterio: la suma de los cuadrados más pequeña</h3>
+  <p>Lo que acabas de reinventar se llama <strong>mínimos cuadrados ordinarios</strong> (MCO). Legendre lo publicó en 1805 para calcular la órbita de los cometas. Entre todas las rectas posibles, MCO elige la que hace más pequeña la <strong>suma de los residuos al cuadrado</strong>. Esa recta es única, y se calcula con una fórmula: no hace falta buscarla a mano.</p>
+  <p>Con los 24 868 trabajadores, la recta de MCO es:</p>
+  <div class="formula-grande">\[ \widehat{\ln(\text{ingreso})} = 6{,}332 + 0{,}00436 \times \text{horas al mes} \]</div>
+  <p>El <strong>intercepto</strong> (6,332) es la predicción para 0 horas. La <strong>pendiente</strong> (0,00436) dice cuánto sube el logaritmo del ingreso por cada hora más al mes. ¿Y eso cuánto es en soles? Lo verás en la parte 2.</p>
+
+  <aside class="caja caja--reto" data-reto="e3">
+    <p class="caja__titulo">Reto 1.2</p>
+    <p>Pulsa «Mostrar la recta de mínimos cuadrados». La recta de MCO siempre pasa por un punto especial, aunque ningún trabajador esté ahí. ¿Cuál?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Piensa en el «centro» de la nube en las dos direcciones a la vez.">El trabajador con más horas</button>
+      <button class="opcion" type="button" data-correcta>El punto (promedio de horas, promedio del logaritmo del ingreso)</button>
+      <button class="opcion" type="button" data-pista="La recta casi nunca pasa por el origen: el intercepto no es cero.">El origen (0, 0)</button>
+    </div>
+    <p class="respuesta">Correcto. Con intercepto, la recta de MCO pasa por \((\bar x, \bar y)\), y sus residuos suman exactamente cero. Por eso la recta «se equilibra» en el centro de la nube: los puntos de arriba y los de abajo se compensan.</p>
+  </aside>
+
+  <p class="util">la misma recta aparece en machine learning con otro nombre: minimizar el error cuadrático medio (MSE). Ya la trazaste en el <a href="leccion-02.html#demo-recta">laboratorio 6 de la lección 2</a>, con los años de educación. MSE es la suma de los cuadrados dividida entre \(n\): la mejor recta es la misma.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 1 · La recta">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>El <strong>residuo</strong> es la distancia vertical entre el dato y la recta: \(\hat u_i = y_i - \hat y_i\).</li>
+      <li><strong>Mínimos cuadrados ordinarios</strong> (MCO): la recta que hace mínima la suma de los residuos al cuadrado.</li>
+      <li>Con intercepto, la recta de MCO pasa por las medias y sus residuos suman cero.</li>
+      <li>Con los 24 868 trabajadores: \(\widehat{\ln(\text{ingreso})} = 6{,}332 + 0{,}00436 \times \text{horas}\).</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \min_{\beta_0,\,\beta_1} \sum_{i=1}^{n} \big(y_i - \beta_0 - \beta_1 x_i\big)^2 \quad\Longrightarrow\quad \hat\beta_1 = \frac{\sum_i (x_i - \bar x)(y_i - \bar y)}{\sum_i (x_i - \bar x)^2}, \qquad \hat\beta_0 = \bar y - \hat\beta_1 \bar x \]</div>
+    <p class="lee">entre todas las rectas, MCO elige la de menor suma de residuos al cuadrado. Su pendiente es cuánto se mueven juntas \(x\) e \(y\), dividido entre cuánto se mueve \(x\). El intercepto hace que la recta pase por las medias.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio</th></tr></thead>
+      <tbody>
+        <tr><td>\(y_i,\ x_i\)</td><td>«ye sub i», «equis sub i»</td><td>El logaritmo del ingreso y las horas del trabajador \(i\).</td><td>Cada punto</td></tr>
+        <tr><td>\(\beta_0,\ \beta_1\)</td><td>«beta cero», «beta uno»</td><td>Intercepto y pendiente de la recta.</td><td>Los círculos que arrastras</td></tr>
+        <tr><td>\(\hat\beta_0,\ \hat\beta_1\)</td><td>«beta cero sombrero»…</td><td>Los valores que elige MCO con los datos.</td><td>La recta verde petróleo</td></tr>
+        <tr><td>\(\hat u_i\)</td><td>«u sombrero sub i»</td><td>El residuo: \(y_i - \hat y_i\).</td><td>Las líneas rojas</td></tr>
+        <tr><td>\(\bar x,\ \bar y\)</td><td>«equis barra», «ye barra»</td><td>Los promedios de las horas y del logaritmo.</td><td>El punto por donde pasa la recta de MCO</td></tr>
+      </tbody>
+    </table></div>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Clase 2, diapositivas 2 (el modelo \(y_i = \beta_0 + \beta_1 x_i + u_i\)) y 3 (residuos y mínimos cuadrados, con la figura de Gujarati y Porter). <code>Modulo3.do</code>: <code>regress log_ingreso_mensual horas_mensual</code> y el gráfico con <code>lfit</code>.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 4: Parte 2. Leer los coeficientes
+     Insumo:    la pendiente de la recta y los coeficientes de la regresión 2
+     Resultado: la lectura en porcentaje, aproximada (100·b) y exacta (e^b − 1)
+     ============================================================ -->
+<section class="parte" id="p2">
+<div class="contenedor">
+  <p class="parte__num">Parte 2</p>
+  <h2>Leer los coeficientes</h2>
+  <p class="parte__pregunta">La recta dice 0,00436. ¿Cuánto es eso en porcentaje? ¿Y si el coeficiente es 1,67?</p>
+
+  <p>La lectura de un coeficiente depende de las unidades. Si \(y\) e \(x\) están en sus unidades, la pendiente es «unidades de \(y\) por unidad de \(x\)». Si alguna está en logaritmo, la lectura pasa a porcentajes (diapositiva 4):</p>
+  <div class="tabla-desliza">
+  <table class="datos">
+    <thead><tr><th>Variable dependiente</th><th>Variable explicativa</th><th>Lectura de la pendiente \(\hat\beta_1\)</th></tr></thead>
+    <tbody>
+      <tr><td>\(Y\)</td><td>\(X\)</td><td>Una unidad más de \(X\): \(\hat\beta_1\) unidades más de \(Y\).</td></tr>
+      <tr><td>\(Y\)</td><td>\(\ln X\)</td><td>Un 1 % más de \(X\): unas \(\hat\beta_1/100\) unidades más de \(Y\).</td></tr>
+      <tr class="destacada"><td>\(\ln Y\)</td><td>\(X\)</td><td>Una unidad más de \(X\): cerca de \(100\,\hat\beta_1\) % más de \(Y\). <strong>Es el caso de la clase.</strong></td></tr>
+      <tr><td>\(\ln Y\)</td><td>\(\ln X\)</td><td>Un 1 % más de \(X\): cerca de \(\hat\beta_1\) % más de \(Y\) (una elasticidad).</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Con la pendiente de las horas: \(100 \times 0{,}00436 = 0{,}44\,\%\) más de ingreso por cada hora más al mes. Diez horas más por semana son 40 horas al mes: \(40 \times 0{,}44 \approx 17{,}5\,\%\). Pero la diapositiva 4 advierte que estas lecturas son <strong>aproximaciones locales</strong>. El laboratorio muestra cuándo la aproximación falla.</p>
+
+  <figure class="lab lab--ancho" id="demo-pct">
+    <p class="lab__titulo">Laboratorio 3 · ¿Cuánto es un coeficiente en porcentaje?</p>
+    <p class="lab__guia">La línea recta es la lectura rápida, \(100\,b\). La curva es la lectura exacta, \(100\,(e^{b} - 1)\). Mueve el coeficiente o elige uno de la regresión 2 de la clase (sin el código 999999).</p>
+    <canvas id="pct-lienzo" aria-label="Lectura aproximada y exacta de un coeficiente en porcentaje"></canvas>
+    <div class="leyenda"><span style="--c:var(--g-serie3)">Lectura rápida: 100·b</span><span style="--c:var(--g-serie1)">Lectura exacta: 100·(eᵇ − 1)</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="pct-b">Coeficiente \(b\):</label><input type="range" id="pct-b" min="-1" max="2.2" step="0.01" value="0.17"><output id="pct-b-out"></output></div>
+    </div>
+    <div class="lab__controles" role="group" aria-label="Coeficientes de la regresión 2">
+      <button class="boton boton--hueco" type="button" data-coef="horas40" aria-pressed="false">40 horas más al mes</button>
+      <button class="boton boton--hueco" type="button" data-coef="mujer" aria-pressed="false">Mujer</button>
+      <button class="boton boton--hueco" type="button" data-coef="rural" aria-pressed="false">Rural</button>
+      <button class="boton boton--hueco" type="button" data-coef="sec_comp" aria-pressed="false">Secundaria completa</button>
+      <button class="boton boton--hueco" type="button" data-coef="su_comp" aria-pressed="false">Universitaria completa</button>
+      <button class="boton boton--hueco" type="button" data-coef="posgrado" aria-pressed="false">Maestría o doctorado</button>
+    </div>
+    <p class="lab__lectura" id="pct-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="e4">
+    <p class="caja__titulo">Reto 2.1</p>
+    <p>En la regresión 2, «universitaria completa» tiene \(b = 1{,}672\), comparada con «sin nivel». ¿Cuánto más gana, con lo demás constante?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="100·b solo funciona para coeficientes pequeños. Elige el botón «Universitaria completa» en el laboratorio.">167 % más</button>
+      <button class="opcion" type="button" data-correcta>Unas 5,3 veces: 432 % más</button>
+      <button class="opcion" type="button" data-pista="El coeficiente está en logaritmos: hay que deshacer el logaritmo con la exponencial.">1,67 soles más</button>
+    </div>
+    <p class="respuesta">Correcto. \(e^{1{,}672} \approx 5{,}32\): el ingreso predicho es 5,3 veces el de alguien sin nivel educativo, es decir, 432 % más. La lectura rápida (167 %) se queda corta a la mitad. Con coeficientes grandes, usa siempre \(100\,(e^b - 1)\).</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="e5">
+    <p class="caja__titulo">Reto 2.2</p>
+    <p>¿Para qué coeficientes las dos lecturas casi coinciden?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mueve el control cerca de 1 y cerca de 0,05. ¿Dónde se separan la recta y la curva?">Para los coeficientes cercanos a 1</button>
+      <button class="opcion" type="button" data-correcta>Para los coeficientes cercanos a 0, entre −0,1 y 0,1</button>
+      <button class="opcion" type="button" data-pista="La curva se separa de la recta hacia los dos lados.">Para todos los coeficientes negativos</button>
+    </div>
+    <p class="respuesta">Correcto. Cerca de cero, \(e^b - 1 \approx b\): la curva toca a la recta. Con \(b = 0{,}1\), la diferencia es medio punto (10 % frente a 10,5 %). Con \(b = -0{,}246\) (mujer), ya son 3 puntos: −24,6 % frente a −21,8 %. Lo verás de nuevo en la <a href="#p8">parte 8</a>: los comentarios de <code>Modulo4.do</code> usan la lectura rápida en coeficientes grandes.</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 2 · Leer los coeficientes">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Con \(\ln Y\) y \(X\) en unidades, la pendiente se lee en porcentaje: cerca de \(100\,b\) % por unidad de \(X\).</li>
+      <li>La lectura exacta es \(100\,(e^{b} - 1)\) %. La rápida solo sirve si \(b\) está cerca de 0.</li>
+      <li>Universitaria completa: \(b = 1{,}672\) ⇒ 432 % más que «sin nivel», no 167 %.</li>
+      <li>Mujer: \(b = -0{,}246\) ⇒ 21,8 % menos, con lo demás constante.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \ln y_1 - \ln y_0 = b \;\Longrightarrow\; \frac{y_1}{y_0} = e^{b} \;\Longrightarrow\; \%\Delta y = 100\,(e^{b} - 1) \;\approx\; 100\,b \ \ \text{si } b \approx 0 \]</div>
+    <p class="lee">si el logaritmo sube \(b\), el ingreso se multiplica por \(e\) elevado a \(b\). Restar 1 y multiplicar por 100 da el cambio en porcentaje. Para \(b\) pequeño, ese cambio es casi \(100\,b\).</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr><td>\(e\)</td><td>«e»</td><td>La base del logaritmo natural: \(e \approx 2{,}718\). En Stata, <code>exp()</code>.</td></tr>
+        <tr><td>\(\%\Delta y\)</td><td>«cambio porcentual de ye»</td><td>Cuánto cambia el ingreso, en porcentaje.</td></tr>
+        <tr><td>\(\approx\)</td><td>«aproximadamente»</td><td>Casi igual; aquí, solo cuando \(b\) es pequeño.</td></tr>
+      </tbody>
+    </table></div>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Clase 2, diapositiva 4 (las cuatro combinaciones de escalas; la nota al pie dice que las lecturas en porcentaje son aproximaciones locales). <code>Modulo3.do</code> calcula la lectura exacta para la variable mujer con <code>display (exp(_b[women]) - 1) * 100</code>.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 5: Parte 3. Cuánto explica la recta
+     Insumo:    la descomposición de la variación del logaritmo del ingreso
+     Resultado: el R², y la diferencia entre ajuste y precisión
+     ============================================================ -->
+<section class="parte" id="p3">
+<div class="contenedor">
+  <p class="parte__num">Parte 3</p>
+  <h2>¿Cuánto explica la recta?</h2>
+  <p class="parte__pregunta">Si la recta de las horas explica solo el 12 %, ¿sirve para algo?</p>
+
+  <p>Imagina que no sabes nada de un trabajador. Tu mejor predicción de su logaritmo del ingreso es el promedio de todos. Los errores de esa predicción, al cuadrado y sumados, dan la <strong>variación total</strong> (SCT). Con los 24 868 trabajadores, SCT = 20 228.</p>
+  <p>Ahora usas las horas. La recta deja una <strong>variación sin explicar</strong>: la suma de los residuos al cuadrado (SCR) = 17 800. La diferencia, 2 428, es la <strong>variación explicada</strong> (SCE). La proporción explicada es el \(R^2\):</p>
+  <div class="formula-grande">\[ R^2 = \frac{\text{SCE}}{\text{SCT}} = \frac{2\,428}{20\,228} = 0{,}120 \]</div>
+  <p>Las horas explican el 12 % de la variación del logaritmo del ingreso. ¿Es poco? Depende de para qué quieras la recta. El laboratorio separa dos preguntas que se confunden a menudo: ¿cuánto explica la recta? y ¿qué tan seguro estás de su pendiente?</p>
+
+  <figure class="lab lab--ancho" id="demo-r2">
+    <p class="lab__titulo">Laboratorio 4 · Ajuste frente a precisión</p>
+    <p class="lab__guia">Datos inventados: una recta verdadera con pendiente 0,5, más un ruido que tú controlas. Sube el ruido y el número de personas. Mira el \(R^2\) y el intervalo de la pendiente.</p>
+    <canvas id="r2-lienzo" aria-label="Nube simulada con la recta verdadera y la recta estimada"></canvas>
+    <div class="leyenda"><span style="--c:var(--g-serie3)">Recta verdadera (pendiente 0,5)</span><span style="--c:var(--g-serie1)">Recta estimada con MCO</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="r2-ruido">Ruido (desviación estándar de \(u\)):</label><input type="range" id="r2-ruido" min="0.2" max="8" step="0.1" value="1.5"><output id="r2-ruido-out"></output></div>
+      <div class="lab__control"><label for="r2-n">Personas en la muestra:</label><input type="range" id="r2-n" min="1.3" max="4.3" step="0.05" value="1.7"><output id="r2-n-out"></output></div>
+      <button class="boton boton--hueco" type="button" id="r2-otra">Otra muestra</button>
+    </div>
+    <p class="lab__lectura" id="r2-lectura" aria-live="polite"></p>
+    <p class="nota-pie">Simulación propia: \(x\) entre 0 y 10, \(y = 1 + 0{,}5\,x + u\). Con muestras grandes, el gráfico dibuja solo 600 puntos.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="e6">
+    <p class="caja__titulo">Reto 3.1</p>
+    <p>Pon el ruido en 6 y la muestra en 20 000 personas. ¿Qué pasa?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira el intervalo de la pendiente en la lectura del laboratorio.">El \(R^2\) es bajo, así que la pendiente es poco confiable</button>
+      <button class="opcion" type="button" data-correcta>El \(R^2\) es bajo, pero la pendiente se estima con mucha precisión</button>
+      <button class="opcion" type="button" data-pista="Con 20 000 personas, el ruido de cada una se compensa con el de las demás.">El \(R^2\) es alto</button>
+    </div>
+    <p class="respuesta">Correcto. El \(R^2\) mide cuánto del ingreso de <em>cada persona</em> predice la recta. El error estándar mide cuánto variaría la <em>pendiente</em> entre muestras. Con mucho ruido, cada persona se aleja de la recta (\(R^2\) bajo); con muchas personas, la pendiente promedio queda bien medida (intervalo estrecho). Es lo que pasa en la ENAHO: \(R^2 = 0{,}12\), pero la pendiente de las horas tiene un intervalo de 0,00422 a 0,00451.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="e7">
+    <p class="caja__titulo">Reto 3.2</p>
+    <p>Las horas explican el 12 % de la variación. ¿Qué afirmación es correcta?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="El R² describe el ajuste de la recta; no dice qué causa qué.">Las horas causan el 12 % del ingreso</button>
+      <button class="opcion" type="button" data-pista="Con otras variables, el R² sube, y otras variables pueden llevarse parte de lo que hoy «explican» las horas.">Las horas son la causa más importante del ingreso</button>
+      <button class="opcion" type="button" data-correcta>Conocer las horas reduce en 12 % el error cuadrático de predecir con el promedio</button>
+    </div>
+    <p class="respuesta">Correcto. El \(R^2\) es una medida de <strong>ajuste dentro de la muestra</strong>. La diapositiva 16 lo dice: un \(R^2\) mayor indica mejor ajuste, pero por sí solo no establece una relación causal ni garantiza buenos pronósticos fuera de la muestra.</p>
+  </aside>
+
+  <p class="util">el \(R^2\) es el mismo que viste en machine learning: \(R^2 = 1 - \text{MSE}_{\text{modelo}}/\text{MSE}_{\text{media}}\) (<a href="leccion-02.html#p4">lección 2, parte 4</a>). La diferencia es de uso: en machine learning se mide en datos nuevos; en esta clase, en los mismos datos con que se estimó la recta.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 3 · R²">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Variación total = explicada + sin explicar: SCT = SCE + SCR.</li>
+      <li>\(R^2\) = SCE / SCT: la proporción de la variación que explica el modelo. Horas: 0,120.</li>
+      <li>Un \(R^2\) bajo no significa que el coeficiente sea impreciso: con muchos datos, la pendiente se mide bien.</li>
+      <li>El \(R^2\) no mide causalidad ni el desempeño con datos nuevos.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \underbrace{\sum_i (y_i - \bar y)^2}_{\text{SCT}} = \underbrace{\sum_i (\hat y_i - \bar y)^2}_{\text{SCE}} + \underbrace{\sum_i \hat u_i^{\,2}}_{\text{SCR}} \qquad R^2 = \frac{\text{SCE}}{\text{SCT}} = 1 - \frac{\text{SCR}}{\text{SCT}} \]</div>
+    <p class="lee">la variación total del ingreso se parte en lo que la recta reproduce y lo que queda en los residuos. El \(R^2\) es la parte reproducida, dividida entre el total.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>Con las horas</th></tr></thead>
+      <tbody>
+        <tr><td>SCT</td><td>«suma de cuadrados total»</td><td>Errores al cuadrado de predecir siempre el promedio.</td><td>20 228</td></tr>
+        <tr><td>SCE</td><td>«suma de cuadrados explicada»</td><td>Lo que la recta mejora sobre el promedio.</td><td>2 428</td></tr>
+        <tr><td>SCR</td><td>«suma de cuadrados de los residuos»</td><td>Lo que la recta no explica.</td><td>17 800</td></tr>
+        <tr><td>\(\hat y_i\)</td><td>«ye sombrero sub i»</td><td>La predicción de la recta para el trabajador \(i\).</td><td></td></tr>
+      </tbody>
+    </table></div>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Clase 2, diapositivas 14 a 16 (bondad de ajuste, descomposición SCT = SCE + SCR y el \(R^2\)). <code>Modulo3.do</code> interpreta el \(R^2\) de la recta de las horas como «el 7,2 % de la variación». Ese valor cambia a 12,0 % sin el código 999999 (parte 8).</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 6: Parte 4. Supuestos y diagnóstico
+     Insumo:    los residuos de la recta de las horas
+     Resultado: heterocedasticidad (White, errores robustos) y Durbin–Watson en un corte transversal
+     ============================================================ -->
+<section class="parte" id="p4">
+<div class="contenedor">
+  <p class="parte__num">Parte 4</p>
+  <h2>¿Se cumplen los supuestos?</h2>
+  <p class="parte__pregunta">¿Cuándo puedes confiar en la recta, y cuándo en su error estándar?</p>
+
+  <p>MCO siempre da una recta. Pero para leerla como «el efecto promedio de una hora más» y para confiar en su error estándar, se necesitan supuestos (diapositivas 6 a 13). Cada supuesto protege algo distinto:</p>
+  <div class="tabla-desliza">
+  <table class="datos">
+    <thead><tr><th>Supuesto</th><th>Qué dice</th><th>Si falla…</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1 · Lineal en los parámetros</strong></td><td>\(y = \beta_0 + \beta_1 x + u\). Puede haber \(x^2\) o \(\ln x\): lo lineal son los \(\beta\).</td><td>La recta resume mal la relación.</td></tr>
+      <tr class="destacada"><td><strong>2 · Media condicional del error igual a cero</strong></td><td>\(E(u \mid x) = 0\): lo que no está en el modelo no se mueve con \(x\).</td><td>El coeficiente está <strong>sesgado</strong>: mide otra cosa. Es el supuesto más importante (parte 5).</td></tr>
+      <tr><td><strong>3 · Homocedasticidad</strong></td><td>La dispersión de \(u\) es la misma para todo \(x\).</td><td>El coeficiente sigue bien, pero su <strong>error estándar</strong> está mal.</td></tr>
+      <tr><td><strong>4 · Errores no correlacionados</strong></td><td>El error de una persona no dice nada del error de otra.</td><td>También falla el error estándar.</td></tr>
+      <tr><td><strong>Otras condiciones</strong></td><td>Más observaciones que parámetros; \(x\) debe variar.</td><td>No se puede calcular la recta.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>4.1 El abanico: heterocedasticidad</h3>
+  <p>Ahora mira los residuos de la recta de las horas. Si la dispersión fuera la misma en todas partes, verías una banda pareja. ¿Es así?</p>
+
+  <figure class="lab lab--ancho" id="demo-abanico">
+    <p class="lab__titulo">Laboratorio 5 · Los residuos según las horas</p>
+    <p class="lab__guia">Izquierda: los residuos de los 600 trabajadores del laboratorio 1. La franja muestra, para cada tramo de 20 horas, una desviación estándar del residuo hacia arriba y hacia abajo, calculada con los 24 868. Derecha: el intervalo al 95 % de la pendiente con tres maneras de calcular el error estándar.</p>
+    <div class="lab__dos">
+      <canvas id="abanico-lienzo" aria-label="Residuos de la recta de las horas, con su dispersión por tramo"></canvas>
+      <canvas id="abanico-ic" aria-label="Intervalos de la pendiente con tres errores estándar"></canvas>
+    </div>
+    <div class="lab__controles" role="group" aria-label="Error estándar">
+      <button class="boton boton--hueco" type="button" data-ee="clasico" aria-pressed="true">Clásico</button>
+      <button class="boton boton--hueco" type="button" data-ee="robusto" aria-pressed="false">Robusto (White)</button>
+      <button class="boton boton--hueco" type="button" data-ee="conglomerado" aria-pressed="false">Por conglomerado</button>
+    </div>
+    <p class="lab__lectura" id="abanico-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="e8">
+    <p class="caja__titulo">Reto 4.1</p>
+    <p>¿Dónde es más ancha la franja de los residuos?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-correcta>Con pocas horas: ahí los ingresos son muy distintos entre sí</button>
+      <button class="opcion" type="button" data-pista="Mira el ancho de la franja a la izquierda y a la derecha del gráfico.">Con muchas horas</button>
+      <button class="opcion" type="button" data-pista="Compara el tramo de 0 a 19 horas con el de 180 a 199.">Es igual en todas partes</button>
+    </div>
+    <p class="respuesta">Correcto. Entre quienes trabajan pocas horas hay de todo: estudiantes con trabajos cortos, profesionales que cobran por hora y 640 personas que declaran 0 horas la semana pasada pero sí un ingreso (quizá estaban de vacaciones o de licencia; conviene revisarlo en el diccionario). La desviación estándar del residuo es 1,42 en el primer tramo y 0,57 en el tramo de 180 a 199 horas. Eso es <strong>heterocedasticidad</strong>.</p>
+  </aside>
+
+  <p>La <strong>prueba de White</strong> lo confirma con un número (diapositivas 21 y 22). Hace una regresión auxiliar: los residuos al cuadrado sobre las horas y las horas al cuadrado. Si las horas predicen el tamaño del residuo, hay heterocedasticidad. El estadístico es \(\text{LM} = n \times R^2_{\text{aux}} = 3\,750\), con 2 grados de libertad; el valor-p es prácticamente 0. Se rechaza la homocedasticidad.</p>
+  <p>¿Qué hacer? El coeficiente sigue siendo válido; lo que falla es su error estándar. La solución estándar son los <strong>errores estándar robustos</strong> de White: en Stata, <code>regress …, robust</code>. Aquí suben de 0,0000749 a 0,0000972, un 30 % más.</p>
+
+  <h3>4.2 Durbin–Watson y el orden de las filas</h3>
+  <p><code>Modulo3.do</code> reporta un estadístico de Durbin–Watson de 1,621 y lo lee como «cercano a 2, sin fuerte autocorrelación». Durbin–Watson compara cada residuo con el <strong>anterior</strong> (diapositivas 23 a 26). En una serie de tiempo, «el anterior» es el trimestre pasado. Pero en la ENAHO, ¿quién es «el anterior» de un trabajador?</p>
+
+  <figure class="lab lab--ancho" id="demo-orden">
+    <p class="lab__titulo">Laboratorio 6 · El mismo modelo, cinco órdenes de filas</p>
+    <p class="lab__guia">Cada punto es un par: el residuo de una fila (vertical) frente al de la fila anterior (horizontal). Son 500 pares al azar de los 24 868. Cambia el orden de las filas. La regresión no cambia; solo cambia quién va antes de quién.</p>
+    <canvas id="orden-lienzo" aria-label="Residuo de cada fila frente al de la fila anterior"></canvas>
+    <div class="lab__controles" role="group" aria-label="Orden de las filas">
+      <button class="boton boton--hueco" type="button" data-orden="archivo" aria-pressed="true">Como viene el archivo</button>
+      <button class="boton boton--hueco" type="button" data-orden="barajado" aria-pressed="false">Barajado al azar</button>
+      <button class="boton boton--hueco" type="button" data-orden="hogar" aria-pressed="false">Por hogar</button>
+      <button class="boton boton--hueco" type="button" data-orden="horas" aria-pressed="false">Por horas</button>
+      <button class="boton boton--hueco" type="button" data-orden="ingreso" aria-pressed="false">Por ingreso</button>
+    </div>
+    <p class="lab__lectura" id="orden-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="e9">
+    <p class="caja__titulo">Reto 4.2</p>
+    <p>Ordenadas por ingreso, Durbin–Watson da 0,21. ¿Qué significa?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="La regresión es la misma en los cinco órdenes. ¿Qué cambió?">Que el modelo tiene una autocorrelación muy fuerte</button>
+      <button class="opcion" type="button" data-correcta>Nada sobre el modelo: solo refleja cómo ordenamos las filas</button>
+      <button class="opcion" type="button" data-pista="Una prueba no es mejor porque dé un valor más extremo.">Que ordenar por ingreso es la forma correcta</button>
+    </div>
+    <p class="respuesta">Correcto. Si ordenas por ingreso, cada trabajador queda junto a otro con ingreso parecido, y sus residuos se parecen. Durbin–Watson mide el <strong>orden</strong> de las filas, que en un corte transversal es arbitrario. Barajadas al azar, da 2,04. Por eso Durbin–Watson es una prueba para <strong>series de tiempo</strong>, donde el orden es el tiempo.</p>
+  </aside>
+
+  <p>Aun así, el 1,53 del orden del archivo dice algo real. El archivo de la ENAHO viene ordenado por conglomerado, vivienda y hogar. El 30 % de los pares de filas vecinas son personas del <strong>mismo hogar</strong>, y entre ellas la correlación de los residuos es 0,45. Los miembros de un hogar comparten barrio, contactos y precios. La diapositiva 10 lo advierte: en un corte transversal, la agrupación geográfica o familiar exige atención.</p>
+  <p>El remedio no es Durbin–Watson, sino los <strong>errores estándar por conglomerado</strong>: permiten que los errores de las personas de un mismo conglomerado se parezcan. Con los 5 100 conglomerados de la muestra, el error estándar de las horas sube a 0,000113: un 51 % más que el clásico. En Stata: <code>regress …, vce(cluster conglome)</code>.</p>
+
+  <aside class="caja caja--reto" data-reto="e10">
+    <p class="caja__titulo">Reto 4.3</p>
+    <p>Con datos de la ENAHO, ¿qué error estándar conviene reportar?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Ese error estándar supone varianza constante y errores independientes. Los dos supuestos fallan.">El clásico, si Durbin–Watson está cerca de 2</button>
+      <button class="opcion" type="button" data-pista="El robusto corrige la heterocedasticidad, pero no la correlación dentro del conglomerado.">El robusto, porque corrige todo</button>
+      <button class="opcion" type="button" data-correcta>El agrupado por conglomerado: corrige la heterocedasticidad y la correlación dentro de cada grupo</button>
+    </div>
+    <p class="respuesta">Correcto. El error por conglomerado también es robusto a la heterocedasticidad, y además permite la correlación dentro de cada conglomerado. La ENAHO elige primero conglomerados y después viviendas: por eso las personas de un conglomerado no son independientes. Con 5 100 conglomerados, hay grupos de sobra para que el cálculo funcione.</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 4 · Supuestos">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Si falla \(E(u \mid x) = 0\), el <strong>coeficiente</strong> está sesgado. Si fallan la homocedasticidad o la independencia, falla el <strong>error estándar</strong>.</li>
+      <li><strong>Heterocedasticidad</strong>: la dispersión del residuo cambia con \(x\). Prueba de White: \(\text{LM} = n R^2_{\text{aux}}\). Remedio: <code>, robust</code>.</li>
+      <li><strong>Durbin–Watson</strong> es para series de tiempo. En un corte transversal depende del orden de las filas.</li>
+      <li>En encuestas por conglomerados, como la ENAHO, usa errores estándar <strong>por conglomerado</strong>.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \text{LM}_{\text{White}} = n \cdot R^2_{\text{aux}} \;\sim\; \chi^2_q \qquad\qquad d = \frac{\sum_{t=2}^{n} (\hat u_t - \hat u_{t-1})^2}{\sum_{t=1}^{n} \hat u_t^{\,2}} \;\approx\; 2\,(1 - \hat\rho) \]</div>
+    <p class="lee">el estadístico de White multiplica el número de observaciones por el \(R^2\) de la regresión auxiliar; si no hay heterocedasticidad, sigue una ji cuadrado con \(q\) grados de libertad. Durbin–Watson compara cada residuo con el anterior: vale cerca de 2 si no se parecen, y cerca de 0 si se parecen mucho.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr><td>\(R^2_{\text{aux}}\)</td><td>«erre cuadrado auxiliar»</td><td>El \(R^2\) de los residuos al cuadrado sobre las \(x\), sus cuadrados y sus productos.</td></tr>
+        <tr><td>\(\chi^2_q\)</td><td>«ji cuadrado con cu grados»</td><td>La distribución de referencia; \(q\) es el número de variables de la regresión auxiliar.</td></tr>
+        <tr><td>\(\hat u_{t-1}\)</td><td>«u sombrero sub te menos uno»</td><td>El residuo de la fila anterior.</td></tr>
+        <tr><td>\(\hat\rho\)</td><td>«ro sombrero»</td><td>La correlación entre cada residuo y el anterior.</td></tr>
+      </tbody>
+    </table></div>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Clase 2, diapositivas 6 a 13 (supuestos), 17 a 22 (heterocedasticidad; pruebas de Park, Glejser y White) y 23 a 26 (autocorrelación y Durbin–Watson). <code>Modulo3.do</code>: <code>estat hettest, iid rhs</code> y <code>estat imtest, white</code>. <code>Modulo4.do</code>: las regresiones con <code>, robust</code>.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 7: Parte 5. Con lo demás constante
+     Insumo:    el área rural, la educación superior y los 512 modelos posibles
+     Resultado: el sesgo por variable omitida y el laboratorio «Arma tu modelo»
+     ============================================================ -->
+<section class="parte" id="p5">
+<div class="contenedor">
+  <p class="parte__num">Parte 5</p>
+  <h2>Con lo demás constante</h2>
+  <p class="parte__pregunta">¿Los trabajadores rurales ganan menos por ser rurales, o porque estudiaron menos?</p>
+
+  <p>Empieza con una regresión simple: el logaritmo del ingreso sobre la variable rural. El coeficiente es <strong>−0,626</strong>: los trabajadores rurales ganan un 46,5 % menos (\(e^{-0{,}626} - 1\)). Pero los trabajadores rurales también difieren en educación: el 12,9 % terminó una carrera superior, frente al 37,2 % de los urbanos. ¿Cuánto de esa brecha es educación?</p>
+  <p>Agrega una variable «superior» (1 si terminó una carrera técnica, una universitaria o un posgrado). El coeficiente de rural baja a <strong>−0,426</strong>. Ahora compara a trabajadores rurales y urbanos <em>con la misma educación superior</em>. La diferencia, −0,200, era educación disfrazada de ruralidad.</p>
+  <p>La cuenta es exacta:</p>
+  <div class="formula-grande">\[ \underbrace{-0{,}626}_{\text{rural solo}} \;=\; \underbrace{-0{,}426}_{\text{rural con superior}} \;+\; \underbrace{0{,}823}_{\text{efecto de superior}} \times \underbrace{(-0{,}243)}_{\text{superior según rural}} \]</div>
+  <p>Esta es la fórmula del <strong>sesgo por variable omitida</strong> (diapositivas 48 y 49). Si omites una variable que afecta al ingreso (0,823) y que se relaciona con la tuya (−0,243: los rurales tienen 24 puntos menos de educación superior), el coeficiente de tu variable absorbe parte de su efecto. El supuesto 2, \(E(u \mid x) = 0\), falla.</p>
+  <p>La regresión múltiple hace esto con todas las variables a la vez. Cada coeficiente compara a personas que tienen <strong>los mismos valores en las demás variables del modelo</strong>. Pruébalo tú.</p>
+
+  <figure class="lab lab--ancho" id="demo-modelo">
+    <p class="lab__titulo">Laboratorio 7 · Arma tu modelo</p>
+    <p class="lab__guia">Elige qué variables entran. Hay 9 bloques: 2<sup>9</sup> = 512 modelos, todos calculados con los 24 868 trabajadores. «Educación» son 11 variables 0/1 (base: sin nivel); la tabla muestra 3 de ellas. «Ruido» es una columna de números al azar, sin ninguna relación con el ingreso.</p>
+    <div class="lab__controles" role="group" aria-label="Modelos de la clase">
+      <button class="boton boton--hueco" type="button" data-preset="1">Solo horas</button>
+      <button class="boton boton--hueco" type="button" data-preset="8">Solo rural</button>
+      <button class="boton boton--hueco" type="button" data-preset="45">Regresión 1 de la clase</button>
+      <button class="boton boton--hueco" type="button" data-preset="189">Regresión 2 de la clase</button>
+      <button class="boton boton--hueco" type="button" data-preset="127">Modelo con interacción</button>
+    </div>
+    <div class="interruptores" id="modelo-bloques" role="group" aria-label="Variables del modelo"></div>
+    <div class="modelo-cifras" id="modelo-cifras"></div>
+    <div class="tabla-desliza"><table class="datos" id="modelo-tabla">
+      <thead><tr><th>Variable</th><th class="num">Coeficiente</th><th class="num">Error estándar</th><th class="num">t</th><th>Cómo se lee</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="lab__lectura" id="modelo-lectura" aria-live="polite"></p>
+    <p class="lab__titulo" style="margin-top:16px">¿Qué modelo gana? Los 512, ordenados por cada criterio</p>
+    <div class="tabla-desliza"><table class="datos" id="modelo-ganadores">
+      <thead><tr><th>Criterio</th><th>Modelo ganador</th><th class="num">Su valor</th><th class="num">Tu modelo</th><th class="num">Tu puesto</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="nota-pie">ENAHO 2023, sin el código 999999 ni factor de expansión. Errores estándar clásicos, como en la salida de <code>regress</code>. AIC y BIC como los calcula Stata con <code>estat ic</code>.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="e11">
+    <p class="caja__titulo">Reto 5.1</p>
+    <p>Pulsa «Solo rural» y después activa «Educación». ¿Qué pasa con el coeficiente de rural?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira el coeficiente antes y después: ¿se acerca o se aleja de cero?">Se vuelve más negativo</button>
+      <button class="opcion" type="button" data-correcta>Se acerca a cero: de −0,626 a −0,349</button>
+      <button class="opcion" type="button" data-pista="Agregar una variable relacionada con rural siempre cambia su coeficiente.">No cambia</button>
+    </div>
+    <p class="respuesta">Correcto. Con la educación constante, la brecha rural baja de 46,5 % a 29,4 % (\(e^{-0{,}349} - 1\)). Si además agregas horas, edad, sexo y la interacción (regresión 2), baja a −0,190: 17,3 %. Cada variable nueva «se lleva» la parte de la brecha que le corresponde. Lo que queda es la brecha entre personas iguales <em>en lo que mediste</em>.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="e12">
+    <p class="caja__titulo">Reto 5.2</p>
+    <p>En la regresión 2, el coeficiente de mujer es −0,246. ¿Qué afirma, exactamente?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="El modelo no observa ocupación, sector ni experiencia laboral real.">Que la discriminación reduce el ingreso de las mujeres en 21,8 %</button>
+      <button class="opcion" type="button" data-correcta>Que una mujer gana 21,8 % menos que un hombre con las mismas horas, edad, educación y área</button>
+      <button class="opcion" type="button" data-pista="Antes de agregar variables, la brecha era −0,200. ¿Subió o bajó?">Que la brecha desaparece al comparar personas parecidas</button>
+    </div>
+    <p class="respuesta">Correcto, y fíjate en un detalle: la brecha <strong>creció</strong> al agregar variables (de −0,200 a −0,246). Las mujeres de la muestra tienen, en promedio, más educación superior que los hombres (40 % frente a 27 %); al comparar con la misma educación, la brecha se ve más grande. «Con lo demás constante» no significa «la causa es la discriminación»: la ocupación, el sector o la experiencia siguen fuera del modelo, dentro de \(u\).</p>
+  </aside>
+
+  <aside class="caja caja--filosofia">
+    <p class="caja__titulo">Puente con la filosofía: el método de la diferencia</p>
+    <p><strong>El problema.</strong> Para saber si vivir en el campo reduce el ingreso, querrías comparar dos personas idénticas en todo, salvo en el lugar donde viven.</p>
+    <p><strong>La historia.</strong> John Stuart Mill (1843, <em>Sistema de lógica</em>, libro III, capítulo 8) llamó a esto el <strong>método de la diferencia</strong>: si un caso donde ocurre el fenómeno y otro donde no ocurre coinciden en todas las circunstancias menos una, esa circunstancia es la causa (o parte de ella). Mill mismo dudó de que el método sirviera en las ciencias sociales: casi nunca hay dos casos iguales en todo lo demás.</p>
+    <p><strong>La salida.</strong> La regresión múltiple es un método de la diferencia <em>estadístico</em>. No busca pares idénticos: compara a muchas personas y «mantiene constantes» las variables del modelo con una cuenta. El experimento aleatorio, que verás en la econometría causal, iguala también lo que no se mide.</p>
+    <p><strong>Por qué te importa.</strong> «Con lo demás constante» vale solo para <em>lo que pusiste en el modelo</em>, y solo de forma lineal. Lo que no mediste, como la habilidad, los contactos o la discriminación, sigue en \(u\). Es la misma advertencia de la clase 1: cuando leas un estudio, pregunta qué quedó fuera.</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 5 · Lo demás constante">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Cada coeficiente de una regresión múltiple compara personas con <strong>los mismos valores en las demás variables del modelo</strong>.</li>
+      <li><strong>Sesgo por variable omitida</strong>: coeficiente corto = coeficiente largo + (efecto de la omitida) × (relación entre la omitida y tu variable).</li>
+      <li>Rural: −0,626 solo; −0,426 con educación superior; −0,190 en la regresión 2.</li>
+      <li>«Con lo demás constante» no es causalidad: lo que no está en el modelo sigue en \(u\).</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ y_i = \beta_0 + \beta_1 x_{1i} + \beta_2 x_{2i} + \dots + \beta_k x_{ki} + u_i \qquad \hat{\boldsymbol\beta} = (\mathbf X^{\top}\mathbf X)^{-1}\mathbf X^{\top}\mathbf y \]</div>
+    <div class="formula-grande">\[ \tilde\beta_1 = \hat\beta_1 + \hat\beta_2\,\hat\delta_1 \]</div>
+    <p class="lee">con \(k\) variables, MCO elige los \(k + 1\) coeficientes que minimizan la suma de residuos al cuadrado; la cuenta se escribe con matrices. Si omites \(x_2\), el coeficiente corto de \(x_1\) es el largo más el efecto de \(x_2\) por la relación entre \(x_2\) y \(x_1\).</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td>\(k\)</td><td>«ka»</td><td>Número de variables explicativas, sin contar el intercepto.</td><td>Regresión 2: 16</td></tr>
+        <tr><td>\(\mathbf X,\ \mathbf y\)</td><td>«equis negrita», «ye negrita»</td><td>La tabla de variables explicativas (con una columna de unos) y la columna del logaritmo del ingreso.</td><td>24 868 filas</td></tr>
+        <tr><td>\(\tilde\beta_1\)</td><td>«beta uno tilde»</td><td>El coeficiente del modelo corto, sin \(x_2\).</td><td>−0,626</td></tr>
+        <tr><td>\(\hat\beta_1,\ \hat\beta_2\)</td><td>«beta uno sombrero»…</td><td>Los coeficientes del modelo largo.</td><td>−0,426 y 0,823</td></tr>
+        <tr><td>\(\hat\delta_1\)</td><td>«delta uno sombrero»</td><td>La pendiente de \(x_2\) sobre \(x_1\).</td><td>−0,243</td></tr>
+      </tbody>
+    </table></div>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Clase 2, diapositivas 29 a 32 (el modelo múltiple, la notación matricial, Mincer y los coeficientes parciales) y 48 a 49 (variable omitida, con el ejemplo de la mortalidad infantil, el PBI por habitante y la alfabetización de las mujeres). <code>Modulo4.do</code>: regresiones 1 y 2. La variable «superior» y la descomposición de esta parte son nuestras.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 8: Parte 6. Categorías, interacciones y curvas
+     Insumo:    el nivel educativo, el sexo, el área, la edad y las horas
+     Resultado: variables 0/1 y categoría base, factor de inflación de la varianza, interacción y términos al cuadrado
+     ============================================================ -->
+<section class="parte" id="p6">
+<div class="contenedor">
+  <p class="parte__num">Parte 6</p>
+  <h2>Categorías, interacciones y curvas</h2>
+  <p class="parte__pregunta">¿Cómo entra a una recta algo que no es un número, como el nivel educativo?</p>
+
+  <h3>6.1 Un código no es una cantidad</h3>
+  <p>En la ENAHO, el nivel educativo es un código del 1 al 12. <code>Modulo3.do</code> hace <code>reg log_ingreso_mensual p301a</code>: trata el código como si fuera una cantidad. ¿Qué supone eso?</p>
+
+  <figure class="lab lab--ancho" id="demo-codigo">
+    <p class="lab__titulo">Laboratorio 8 · El nivel educativo como número o como categorías</p>
+    <p class="lab__guia">Cada círculo es el promedio del logaritmo del ingreso en un nivel educativo; su tamaño indica cuántas personas hay. Compara la recta que trata el código como número con las predicciones que tratan cada nivel como una categoría.</p>
+    <canvas id="codigo-lienzo" aria-label="Promedio del logaritmo del ingreso por nivel educativo"></canvas>
+    <div class="lab__controles" role="group" aria-label="Cómo entra la educación">
+      <button class="boton boton--hueco" type="button" data-vista="numero" aria-pressed="true">Código como número</button>
+      <button class="boton boton--hueco" type="button" data-vista="categorias" aria-pressed="false">Once variables 0/1</button>
+    </div>
+    <p class="lab__lectura" id="codigo-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="e13">
+    <p class="caja__titulo">Reto 6.1</p>
+    <p>Con el código como número, ¿qué nivel educativo predice el mayor ingreso?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="La recta sube con el código. ¿Cuál es el código más alto?">Maestría o doctorado (código 11)</button>
+      <button class="opcion" type="button" data-correcta>Básica especial (código 12), que en los datos tiene uno de los ingresos más bajos</button>
+      <button class="opcion" type="button" data-pista="Con una recta creciente, la predicción más alta está en el código más alto.">Universitaria completa (código 10)</button>
+    </div>
+    <p class="respuesta">Correcto, y es absurdo. La recta supone que pasar del código 11 al 12 vale lo mismo que pasar del 3 al 4. Pero los códigos son <strong>etiquetas</strong>: el orden ni siquiera es un orden de años de estudio (12 es «básica especial»). Por eso la educación entra como variables 0/1. Así, el \(R^2\) sube de 0,235 a 0,282, y cada nivel tiene su propia predicción.</p>
+  </aside>
+
+  <h3>6.2 Variables 0/1 y categoría base</h3>
+  <p>Con 12 niveles, la regresión usa 11 variables 0/1. El nivel que queda fuera es la <strong>categoría base</strong> (diapositiva 33): la constante es su predicción, y cada coeficiente es la diferencia de un nivel frente a la base. ¿Por qué no 12? Porque las 12 sumarían siempre 1, igual que la columna de unos del intercepto: la regresión no podría separarlas (colinealidad perfecta, diapositiva 46). La clase eligió «sin nivel» como base.</p>
+  <p>Al revisar la regresión 2, <code>estat vif</code> muestra factores de inflación de la varianza (VIF) mayores que 10 para varios niveles educativos. La regla del curso dice que eso es una señal de alarma (diapositiva 56). ¿Lo es aquí?</p>
+
+  <figure class="lab lab--ancho" id="demo-base">
+    <p class="lab__titulo">Laboratorio 9 · Cambia la categoría base</p>
+    <p class="lab__guia">La regresión 2 de la clase, sin el código 999999. Elige otra categoría base. Las barras son el VIF de cada nivel educativo; la línea marca 10. Abajo, la predicción para una mujer urbana de 35 años con secundaria completa que trabaja 160 horas al mes.</p>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="base-elegir">Categoría base:</label><select id="base-elegir"></select></div>
+    </div>
+    <canvas id="base-lienzo" aria-label="Factor de inflación de la varianza de cada nivel educativo"></canvas>
+    <p class="lab__lectura" id="base-lectura" aria-live="polite"></p>
+    <div class="tabla-desliza"><table class="datos" id="base-tabla">
+      <thead><tr><th>Nivel</th><th class="num">Personas</th><th class="num">Coeficiente frente a la base</th><th class="num">Error estándar</th><th class="num">VIF</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="e14">
+    <p class="caja__titulo">Reto 6.2</p>
+    <p>Cambia la base de «sin nivel» a «secundaria completa». ¿Qué cambia?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira la línea de la predicción: ¿cambia algún decimal?">Cambian las predicciones del modelo</button>
+      <button class="opcion" type="button" data-correcta>Cambian los coeficientes y los VIF; las predicciones no cambian</button>
+      <button class="opcion" type="button" data-pista="Los coeficientes ahora se miden frente a otra base.">No cambia nada</button>
+    </div>
+    <p class="respuesta">Correcto. Es el mismo modelo con otra referencia: la predicción sigue en 6,7137 (unos S/ 824 al mes). Pero el VIF más alto de la educación baja de 21,5 a 1,3. El VIF alto venía de una base pequeña: solo 262 personas (1 %) no tienen nivel educativo, así que las demás variables 0/1 casi suman 1. Allison (2012) explica que esa multicolinealidad se puede ignorar: no afecta las predicciones ni la prueba conjunta de la educación. Las bases con muy pocas personas, como «inicial» (8) o «básica especial» (7), dan VIF de cientos.</p>
+  </aside>
+
+  <h3>6.3 Interacción: ¿la brecha de las mujeres es igual en el campo?</h3>
+  <p>Hasta aquí, el coeficiente de mujer es el mismo en el campo y en la ciudad. Pero mira los promedios del logaritmo del ingreso:</p>
+  <div class="tabla-desliza">
+  <table class="datos">
+    <thead><tr><th></th><th class="num">Urbano</th><th class="num">Rural</th></tr></thead>
+    <tbody>
+      <tr><td>Hombres</td><td class="num">7,266 (11 154)</td><td class="num">6,652 (3 420)</td></tr>
+      <tr><td>Mujeres</td><td class="num">7,040 (8 619)</td><td class="num">6,316 (1 675)</td></tr>
+      <tr class="destacada"><td>Brecha de las mujeres</td><td class="num">−0,226</td><td class="num">−0,336</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="nota-pie">Entre paréntesis, el número de trabajadores.</p>
+  <p>En el campo, la brecha es 0,110 mayor. Para que la regresión la capture, la clase agrega una <strong>interacción</strong>: la variable mujer × rural, que vale 1 solo para las mujeres rurales (diapositivas 34 y 35). Su coeficiente es la diferencia entre las dos brechas. Con la interacción, la pendiente de «mujer» depende del área: \(\hat\beta_{\text{mujer}}\) en la ciudad y \(\hat\beta_{\text{mujer}} + \hat\beta_{\text{mujer×rural}}\) en el campo.</p>
+
+  <aside class="caja caja--reto" data-reto="e15">
+    <p class="caja__titulo">Reto 6.3</p>
+    <p>En el laboratorio 7, pulsa «Modelo con interacción» (sin educación): mujer × rural vale −0,112. Activa «Educación». ¿Qué pasa con la interacción?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Compara el coeficiente y su t antes y después.">Crece y se vuelve más significativa</button>
+      <button class="opcion" type="button" data-correcta>Baja a −0,044 y su t baja de −4,5 a −2,1</button>
+      <button class="opcion" type="button" data-pista="La educación se relaciona con el sexo y con el área a la vez.">No cambia</button>
+    </div>
+    <p class="respuesta">Correcto. Una explicación: las mujeres trabajadoras tienen más educación superior que los hombres, pero esa ventaja es mayor en la ciudad (44 % frente a 32 %) que en el campo (17 % frente a 11 %). Al mantener la educación constante, la brecha urbana crece más que la rural, y la diferencia entre las dos brechas se reduce a 0,044. Es el sesgo por variable omitida de la parte 5, otra vez: una variable omitida que se relaciona con las dos variables de la interacción.</p>
+  </aside>
+
+  <h3>6.4 Curvas: la edad y las horas al cuadrado</h3>
+  <p>¿El ingreso sube igual a los 20 que a los 60 años? Una recta supone que sí. Si agregas la edad al cuadrado, la relación puede curvarse: subir, llegar a un máximo y bajar. Sigue siendo una regresión <em>lineal</em>, porque es lineal en los coeficientes (supuesto 1).</p>
+
+  <figure class="lab lab--ancho" id="demo-curvas">
+    <p class="lab__titulo">Laboratorio 10 · ¿Recta o curva?</p>
+    <p class="lab__guia">Los círculos son promedios reales del logaritmo del ingreso: por edad (izquierda) y por tramos de 20 horas al mes (derecha). Compara la recta con la curva que agrega el término al cuadrado.</p>
+    <div class="lab__dos">
+      <canvas id="curvas-edad" aria-label="Logaritmo del ingreso por edad, con recta y curva"></canvas>
+      <canvas id="curvas-horas" aria-label="Logaritmo del ingreso por horas, con recta y curva"></canvas>
+    </div>
+    <div class="leyenda"><span style="--c:var(--g-eje)">Promedio real</span><span style="--c:var(--g-serie3)">Recta</span><span style="--c:var(--g-serie1)">Curva (con el término al cuadrado)</span></div>
+    <div class="lab__controles" role="group" aria-label="Qué ajuste mostrar">
+      <button class="boton boton--hueco" type="button" data-curva="recta" aria-pressed="false">Solo la recta</button>
+      <button class="boton boton--hueco" type="button" data-curva="curva" aria-pressed="false">Solo la curva</button>
+      <button class="boton boton--hueco" type="button" data-curva="ambas" aria-pressed="true">Las dos</button>
+    </div>
+    <p class="lab__lectura" id="curvas-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="e16">
+    <p class="caja__titulo">Reto 6.4</p>
+    <p>En el modelo de la clase con edad y edad al cuadrado, los coeficientes son 0,0864 y −0,000889. ¿A qué edad la curva llega a su máximo?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-correcta>Hacia los 49 años</button>
+      <button class="opcion" type="button" data-pista="El máximo está donde la pendiente se anula: 0,0864 + 2 × (−0,000889) × edad = 0.">A los 92 años, la edad más alta</button>
+      <button class="opcion" type="button" data-pista="Divide 0,0864 entre 2 × 0,000889.">A los 30 años</button>
+    </div>
+    <p class="respuesta">Correcto: \(0{,}0864 / (2 \times 0{,}000889) \approx 48{,}6\) años. Es el perfil de la ecuación de Mincer (diapositiva 31): el ingreso crece con la experiencia, cada vez menos, y después baja. La prueba conjunta <code>test edad edad2</code> da F = 1 616: la edad importa, y la curva mejora claramente a la recta.</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 6 · Categorías">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Un código de categorías no es una cantidad. Una variable con \(m\) categorías entra como \(m - 1\) variables 0/1.</li>
+      <li>La <strong>categoría base</strong> es la referencia: cada coeficiente es la diferencia frente a ella. Cambiar la base no cambia las predicciones.</li>
+      <li><strong>VIF</strong> = 1/(1 − \(R^2_j\)). Un VIF alto en variables 0/1 con una base pequeña no es un problema: elige una base grande.</li>
+      <li><strong>Interacción</strong>: la pendiente de \(x\) depende de \(w\): \(\hat\beta_1 + \hat\beta_3 w\).</li>
+      <li>Con \(x\) y \(x^2\), el máximo está en \(-\hat\beta_1 / (2\hat\beta_2)\). Edad: 48,6 años.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \hat y = \hat\beta_0 + \hat\beta_1 x + \hat\beta_2 w + \hat\beta_3\,(x \cdot w) \;\Longrightarrow\; \frac{\partial \hat y}{\partial x} = \hat\beta_1 + \hat\beta_3\,w \]</div>
+    <div class="formula-grande">\[ \hat y = \hat\beta_0 + \hat\beta_1\,\text{edad} + \hat\beta_2\,\text{edad}^2 \;\Longrightarrow\; \text{edad}^{*} = -\frac{\hat\beta_1}{2\,\hat\beta_2} \qquad \text{VIF}_j = \frac{1}{1 - R_j^2} \]</div>
+    <p class="lee">con una interacción, el efecto de \(x\) es \(\hat\beta_1\) cuando \(w = 0\) y \(\hat\beta_1 + \hat\beta_3\) cuando \(w = 1\). Con un término al cuadrado, la curva llega a su máximo donde su pendiente vale cero. El VIF mide cuánto reproducen las demás variables a la variable \(j\).</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr><td>\(\partial \hat y / \partial x\)</td><td>«derivada parcial de ye sombrero respecto de equis»</td><td>Cuánto cambia la predicción si sube \(x\) y lo demás queda igual.</td></tr>
+        <tr><td>\(w\)</td><td>«doble u»</td><td>La otra variable de la interacción; aquí, rural.</td></tr>
+        <tr><td>\(\text{edad}^{*}\)</td><td>«edad asterisco»</td><td>La edad del máximo de la curva.</td></tr>
+        <tr><td>\(R_j^2\)</td><td>«erre cuadrado jota»</td><td>El \(R^2\) de la variable \(j\) sobre las demás variables explicativas.</td></tr>
+      </tbody>
+    </table></div>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Clase 2, diapositivas 33 (Costa y Sierra frente a Selva), 34 y 35 (interacción), 46 (colinealidad perfecta) y 50 a 56 (multicolinealidad y VIF). <code>Modulo3.do</code>: <code>reg log_ingreso_mensual p301a</code>. <code>Modulo4.do</code>: las 11 variables 0/1 de educación, <code>estat vif</code>, la interacción <code>mujer_rural</code> y los términos al cuadrado con <code>test</code>.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 9: Parte 7. Elegir el modelo
+     Insumo:    los 512 modelos del laboratorio 7
+     Resultado: pruebas t y F, y los criterios R² ajustado, AIC y BIC
+     ============================================================ -->
+<section class="parte" id="p7">
+<div class="contenedor">
+  <p class="parte__num">Parte 7</p>
+  <h2>¿Qué modelo elegir?</h2>
+  <p class="parte__pregunta">Si agregar variables siempre sube el \(R^2\), ¿cuándo hay que parar?</p>
+
+  <p>Vuelve al laboratorio 7. Pulsa «Regresión 1 de la clase» y activa «Ruido»: una columna de números al azar. El \(R^2\) sube de 0,23466 a 0,23468. Siempre sube, porque una variable más nunca empeora el ajuste dentro de la muestra (diapositiva 57). Hace falta un criterio que cobre por cada variable.</p>
+
+  <h3>7.1 Pruebas t y F</h3>
+  <p>La <strong>prueba t</strong> pregunta si un coeficiente podría ser cero (diapositivas 39 y 40): \(t = \hat\beta / \text{ee}(\hat\beta)\). Con muestras grandes, \(|t| > 2\) rechaza el cero al 5 %. El ruido tiene \(t = -0{,}80\): no se distingue de cero.</p>
+  <p>La <strong>prueba F</strong> pregunta si <em>varios</em> coeficientes son cero a la vez (diapositivas 36 a 38). La F global de la salida de <code>regress</code> prueba todas las pendientes juntas. Pero sirve más para un bloque: ¿las 11 variables de educación aportan algo? La lectura del laboratorio 7 muestra la F de cada bloque. Para la educación en la regresión 2, F = 1 037 con 11 restricciones: no hay duda.</p>
+
+  <h3>7.2 Tres criterios que cobran por cada variable</h3>
+  <div class="tabla-desliza">
+  <table class="datos">
+    <thead><tr><th>Criterio</th><th>Qué cobra</th><th>Agrega una variable si…</th><th>Regresión 1 + ruido</th></tr></thead>
+    <tbody>
+      <tr><td>\(R^2\)</td><td>Nada</td><td>Siempre</td><td>Sube: 0,23466 → 0,23468</td></tr>
+      <tr><td>\(R^2\) ajustado</td><td>Un grado de libertad por variable</td><td>\(|t| > 1\)</td><td>Baja: 0,23454 → 0,23452</td></tr>
+      <tr><td>AIC</td><td>2 por parámetro</td><td>\(|t| > 1{,}41\), aproximadamente</td><td>Sube: 58 796,5 → 58 797,8 (peor)</td></tr>
+      <tr><td>BIC</td><td>\(\ln n\) por parámetro</td><td>\(|t| > \sqrt{\ln n} = 3{,}18\), aproximadamente</td><td>Sube: 58 837,1 → 58 846,6 (peor)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Con el ruido, los tres criterios coinciden. Con la interacción mujer × rural de la regresión 2 (\(t = -1{,}62\)), no: el \(R^2\) ajustado y el AIC la conservan; el BIC la quita. Cuando los criterios discrepan, la variable está en el límite: decide con la pregunta de investigación, no con el criterio.</p>
+
+  <aside class="caja caja--reto" data-reto="e17">
+    <p class="caja__titulo">Reto 7.1</p>
+    <p>En la regresión 1, \(R^2 = 0{,}2347\) y \(R^2\) ajustado = 0,2345. ¿Prueba eso que ninguna variable sobra?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Activa el ruido: ¿se separan los dos números?">Sí: si son parecidos, todas las variables aportan</button>
+      <button class="opcion" type="button" data-correcta>No: con 24 868 personas, el castigo es tan pequeño que siempre son parecidos</button>
+      <button class="opcion" type="button" data-pista="El R² ajustado nunca es mayor que el R².">No: el ajustado debería ser mayor</button>
+    </div>
+    <p class="respuesta">Correcto. El castigo del \(R^2\) ajustado multiplica \(1 - R^2\) por \((n-1)/(n-k-1)\). Con \(n = 24\,868\) y \(k = 4\), ese factor es 1,0002. Hasta el ruido deja los dos números casi iguales. Para saber si una variable sobra, mira su \(t\), la F de su bloque o el cambio en AIC y BIC.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="e18">
+    <p class="caja__titulo">Reto 7.2</p>
+    <p>La tabla «¿Qué modelo gana?» del laboratorio 7 revisa los 512 modelos. ¿Cuál gana según el \(R^2\)?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="El R² nunca baja al agregar variables, ni siquiera el ruido.">El que deja fuera el ruido</button>
+      <button class="opcion" type="button" data-correcta>El que incluye todo, hasta el ruido</button>
+      <button class="opcion" type="button" data-pista="Mira la fila del R² en la tabla de ganadores.">La regresión 2 de la clase</button>
+    </div>
+    <p class="respuesta">Correcto. Por eso el \(R^2\) no sirve para elegir modelos: siempre premia al más grande. El \(R^2\) ajustado y el AIC eligen todo menos el ruido; el BIC, más estricto, también quita la interacción mujer × rural.</p>
+  </aside>
+
+  <p class="util">en machine learning, el modelo se elige con datos que no se usaron para estimarlo: la validación cruzada de la <a href="leccion-03.html#demo-cv">lección 3</a> y el grado del polinomio de la <a href="leccion-04.html#demo-grado">lección 4</a>. El AIC es un atajo para esa misma idea: estima el error con datos nuevos sin separar la muestra. Y la regularización de la <a href="leccion-03.html#p6">lección 3, parte 6</a> es otra forma de cobrar por la complejidad.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 7 · Elegir el modelo">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Prueba t: un coeficiente. Prueba F: varios a la vez (un bloque, como la educación).</li>
+      <li>El \(R^2\) siempre sube al agregar variables, incluso ruido. No sirve para elegir.</li>
+      <li>\(R^2\) ajustado (\(|t| > 1\)) &lt; AIC (\(|t| > 1{,}41\)) &lt; BIC (\(|t| > \sqrt{\ln n}\)): de menos a más estricto.</li>
+      <li>Con \(n\) grande, \(R^2\) y \(R^2\) ajustado casi coinciden: eso no prueba que las variables aporten.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ t = \frac{\hat\beta_j}{\text{ee}(\hat\beta_j)} \qquad F = \frac{(\text{SCR}_r - \text{SCR}_{nr})/q}{\text{SCR}_{nr}/(n - k - 1)} \qquad \bar R^2 = 1 - (1 - R^2)\,\frac{n - 1}{n - k - 1} \]</div>
+    <div class="formula-grande">\[ \text{AIC}^{*} = \ln\frac{\text{SCR}}{n} + \frac{2p}{n} \qquad \text{BIC}^{*} = \ln\frac{\text{SCR}}{n} + \frac{p\,\ln n}{n}, \qquad p = k + 1 \]</div>
+    <p class="lee">la t divide el coeficiente entre su error estándar. La F compara la suma de residuos al cuadrado del modelo restringido (sin el bloque) con la del no restringido. AIC y BIC suman al ajuste un castigo por cada parámetro; el del BIC crece con el tamaño de la muestra.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr><td>\(\text{ee}(\hat\beta_j)\)</td><td>«error estándar de beta jota»</td><td>Cuánto variaría el coeficiente entre muestras.</td></tr>
+        <tr><td>\(\text{SCR}_r,\ \text{SCR}_{nr}\)</td><td>«ese, ce, erre restringido…»</td><td>Suma de residuos al cuadrado sin el bloque y con el bloque.</td></tr>
+        <tr><td>\(q\)</td><td>«cu»</td><td>Número de coeficientes que la prueba F iguala a cero.</td></tr>
+        <tr><td>\(\bar R^2\)</td><td>«erre cuadrado barra»</td><td>El \(R^2\) ajustado.</td></tr>
+        <tr><td>\(p\)</td><td>«pe»</td><td>Número de parámetros, intercepto incluido.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="nota-pie">Stata (<code>estat ic</code>) reporta AIC = −2 ln L + 2p y BIC = −2 ln L + p ln n. Para MCO, son las fórmulas de arriba multiplicadas por \(n\) y sumadas a una constante: ordenan los modelos igual.</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Clase 2, diapositivas 36 a 42 (pruebas F y t; el ejemplo de la ecuación salarial) y 57 a 60 (\(R^2\), \(R^2\) ajustado, AIC y BIC). <code>Modulo4.do</code>: comentarios con el AIC y el BIC de las dos regresiones, y las pruebas <code>test horas_mensual horas_mensual2</code>, <code>test edad edad2</code> y <code>test mujer_rural</code>.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 10: Parte 8. El código, proceso por proceso
+     Insumo:    Modulo3.do y Modulo4.do
+     Resultado: mapa de procesos, bloques con su cambio, traducción a Python y Excel, y la revisión del 999999
+     ============================================================ -->
+<section class="parte" id="p8">
+<div class="contenedor">
+  <p class="parte__num">Parte 8</p>
+  <h2>El código, proceso por proceso</h2>
+  <p class="parte__pregunta">¿Qué le hace cada comando a la tabla, y qué cambia si quitas el código 999999?</p>
+
+  <p>Como en la clase 1, esta parte sigue tres reglas: primero un <strong>mapa de procesos</strong> (insumo → método → resultado); después cada bloque con su cambio <strong>antes → después</strong>; al final, la <strong>traducción</strong> a Python y a Excel. El mapa sigue a <code>Modulo4.do</code>, que contiene los pasos de <code>Modulo3.do</code>.</p>
+
+  <h3>8.1 El mapa de procesos</h3>
+  <div class="tabla-desliza">
+  <table class="datos mapa-procesos">
+    <thead><tr><th>N.º</th><th>Proceso</th><th>Insumo</th><th>Método</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Cargar la base</td><td>Enaho01a-2023-500.csv</td><td>Leer el CSV con tildes en latin1</td><td>86 654 filas, 1 414 columnas</td></tr>
+      <tr><td>2</td><td>Elegir columnas</td><td>Tabla completa</td><td>Conservar 7: <code>p523 p524a1 p513t p207 p301a estrato p208a</code></td><td>86 654 filas, 7 columnas</td></tr>
+      <tr><td>3</td><td>Convertir en números</td><td>Columnas de texto</td><td><code>destring …, force</code>: lo que no es número queda vacío</td><td>Columnas numéricas</td></tr>
+      <tr><td>4</td><td>Quitar filas incompletas</td><td>86 654 filas</td><td>Contar vacíos por fila y borrar las que tienen alguno</td><td>25 232 trabajadores</td></tr>
+      <tr><td>5</td><td>Ingreso mensual y su logaritmo</td><td>Ingreso en su frecuencia de pago</td><td>× 30, 4, 2 o 1; después \(\ln\)</td><td><code>log_ingreso_mensual</code></td></tr>
+      <tr><td>6</td><td>Horas al mes</td><td>Horas de la semana pasada</td><td>× 4</td><td><code>horas_mensual</code></td></tr>
+      <tr><td>7</td><td>Variables 0/1</td><td>Sexo, educación, estrato</td><td><code>gen x = (condición)</code></td><td><code>mujer</code>, 11 de educación, <code>rural</code>, <code>mujer_rural</code></td></tr>
+      <tr><td>8</td><td>Regresión 1 y diagnóstico</td><td>Las variables nuevas</td><td><code>reg</code>, <code>correlate</code>, <code>estat imtest, white</code>, <code>, robust</code>, <code>estat vif</code></td><td>Coeficientes, pruebas y VIF</td></tr>
+      <tr><td>9</td><td>Regresión 2 y diagnóstico</td><td>Lo anterior + educación + interacción</td><td>Lo mismo que en el proceso 8</td><td>Coeficientes, pruebas y VIF</td></tr>
+      <tr><td>10</td><td>Regresiones por grupo</td><td>Lo anterior</td><td><code>reg … if mujer == 1</code>, y así para hombres, rural y urbano</td><td>Cuatro regresiones separadas</td></tr>
+      <tr><td>11</td><td>Curvas e interacción</td><td>Lo anterior</td><td>Horas², edad², <code>test</code></td><td>Pruebas F conjuntas</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>8.2 Los bloques, con su cambio</h3>
+  <p><strong>Procesos 1 a 4: cargar, elegir, convertir y quitar filas incompletas.</strong></p>
+<pre class="codigo" data-lenguaje="Stata"><span class="com">* PROCESO 1: cargar el CSV de la ENAHO</span>
+<span class="com">*   Antes: archivo en el disco | Después: 86 654 filas y 1 414 columnas</span>
+<span class="clave">import delimited</span> using <span class="cad">"Enaho01a-2023-500.csv"</span>, encoding(latin1) clear
+<span class="clave">rename</span> *, lower
+
+<span class="com">* PROCESO 2: quedarse con 7 columnas</span>
+<span class="com">*   Antes: 1 414 columnas | Después: 7 columnas, mismas filas</span>
+<span class="clave">keep</span> p523 p524a1 p513t p207 p301a estrato p208a
+
+<span class="com">* PROCESO 3: de texto a número; force deja vacío lo que no es número (por ejemplo, " ")</span>
+<span class="clave">destring</span> p523 p524a1 p513t p301a, replace force
+
+<span class="com">* PROCESO 4: contar los vacíos de cada fila y borrar las filas con alguno</span>
+<span class="com">*   Antes: 86 654 filas | Después: 25 232 filas (quienes tienen los 7 datos)</span>
+<span class="clave">egen</span> nmissing = rowmiss(p523 p524a1 p513t p207 p301a estrato p208a)
+<span class="clave">drop if</span> nmissing > <span class="num">0</span>
+<span class="clave">drop</span> nmissing</pre>
+
+  <p><strong>Procesos 5 a 7: crear las variables.</strong></p>
+<pre class="codigo" data-lenguaje="Stata"><span class="com">* PROCESO 5: ingreso de un mes y su logaritmo</span>
+<span class="com">*   Antes: p524a1 en su frecuencia | Después: una columna con el ingreso de un mes y otra con su logaritmo</span>
+<span class="clave">gen</span> ingreso_mensual = .
+<span class="clave">replace</span> ingreso_mensual = p524a1 * <span class="num">30</span> if p523 == <span class="num">1</span>   <span class="com">// diario</span>
+<span class="clave">replace</span> ingreso_mensual = p524a1 * <span class="num">4</span>  if p523 == <span class="num">2</span>   <span class="com">// semanal</span>
+<span class="clave">replace</span> ingreso_mensual = p524a1 * <span class="num">2</span>  if p523 == <span class="num">3</span>   <span class="com">// quincenal</span>
+<span class="clave">replace</span> ingreso_mensual = p524a1 * <span class="num">1</span>  if p523 == <span class="num">4</span>   <span class="com">// mensual</span>
+<span class="clave">gen</span> log_ingreso_mensual = log(ingreso_mensual) if ingreso_mensual > <span class="num">0</span>
+
+<span class="com">* PROCESO 6: horas de la semana pasada × 4</span>
+<span class="clave">gen</span> horas_mensual = p513t * <span class="num">4</span>
+
+<span class="com">* PROCESO 7: variables 0/1. (condición) vale 1 si se cumple y 0 si no</span>
+<span class="com">*   Antes: p207 = 1 o 2 | Después: mujer = 0 o 1</span>
+<span class="clave">gen</span> mujer = (p207 == <span class="num">2</span>)
+<span class="clave">gen</span> secundaria_completa = (p301a == <span class="num">6</span>)    <span class="com">// y así para los otros 10 niveles; «sin nivel» queda como base</span>
+<span class="clave">gen</span> rural = inrange(estrato, <span class="num">6</span>, <span class="num">8</span>)          <span class="com">// la clase lo hace en dos pasos, con area; el resultado es igual</span>
+<span class="clave">rename</span> p208a edad
+<span class="clave">gen</span> mujer_rural = mujer * rural               <span class="com">// 1 solo para las mujeres rurales</span></pre>
+
+  <div class="antes-despues">
+    <div><b>Antes</b><br>p207 = 2, estrato = 7, p301a = 6</div><span>→</span><div><b>Después</b><br>mujer = 1, rural = 1, mujer_rural = 1, secundaria_completa = 1</div>
+  </div>
+
+  <p><strong>Procesos 8 a 11: estimar y diagnosticar.</strong> Estos comandos no cambian la tabla: la describen.</p>
+<pre class="codigo" data-lenguaje="Stata"><span class="com">* PROCESO 8: regresión 1 y su diagnóstico</span>
+<span class="clave">reg</span> log_ingreso_mensual horas_mensual mujer rural edad
+<span class="clave">estat imtest</span>, white                          <span class="com">// prueba de White (heterocedasticidad)</span>
+<span class="clave">reg</span> log_ingreso_mensual horas_mensual mujer rural edad, robust   <span class="com">// errores robustos</span>
+<span class="clave">estat vif</span>                                    <span class="com">// factor de inflación de la varianza</span>
+
+<span class="com">* PROCESO 11: curvas y prueba F conjunta</span>
+<span class="clave">gen</span> edad2 = edad^<span class="num">2</span>
+<span class="clave">reg</span> log_ingreso_mensual horas_mensual horas_mensual2 mujer rural edad edad2
+<span class="clave">test</span> edad edad2                               <span class="com">// H0: los dos coeficientes son cero</span></pre>
+
+  <h3>8.3 La traducción: Stata, Python y Excel</h3>
+  <div class="tabla-desliza">
+  <table class="datos traduccion">
+    <thead><tr><th>Stata</th><th>Python (statsmodels)</th><th>En Excel sería…</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td><code>egen … rowmiss()</code> + <code>drop if</code></td><td><code>df.dropna(subset=[…])</code></td><td>Filtrar celdas vacías y borrar filas</td><td>Menos filas, mismas columnas</td></tr>
+      <tr><td><code>gen mujer = (p207 == 2)</code></td><td><code>df["mujer"] = (df["p207"] == 2).astype(int)</code></td><td><code>=SI(B2=2;1;0)</code></td><td>Una columna 0/1 más</td></tr>
+      <tr><td><code>reg y x1 x2</code></td><td><code>smf.ols("y ~ x1 + x2", df).fit()</code></td><td>Datos › Análisis de datos › Regresión, o <code>=ESTIMACION.LINEAL()</code></td><td>Nada: estima la recta</td></tr>
+      <tr><td><code>reg y i.p301a</code></td><td><code>smf.ols("y ~ C(p301a)", df)</code></td><td>Una columna 0/1 por nivel, a mano</td><td>Crea las variables 0/1 por dentro</td></tr>
+      <tr><td><code>, robust</code></td><td><code>.fit(cov_type="HC1")</code></td><td>No lo trae</td><td>Errores estándar robustos</td></tr>
+      <tr><td><code>, vce(cluster conglome)</code></td><td><code>.fit(cov_type="cluster", cov_kwds={"groups": df["conglome"]})</code></td><td>No lo trae</td><td>Errores por conglomerado</td></tr>
+      <tr><td><code>estat imtest, white</code></td><td><code>het_white(modelo.resid, X)</code></td><td>Regresión auxiliar a mano</td><td>Prueba de White</td></tr>
+      <tr><td><code>estat vif</code></td><td><code>variance_inflation_factor(X, j)</code></td><td>1/(1 − R²) de cada X sobre las demás</td><td>VIF</td></tr>
+      <tr><td><code>test edad edad2</code></td><td><code>modelo.f_test("edad = 0, edad2 = 0")</code></td><td>No lo trae</td><td>Prueba F de un bloque</td></tr>
+      <tr><td><code>estat ic</code></td><td><code>modelo.aic</code>, <code>modelo.bic</code></td><td>Con la SCR: n·ln(SCR/n) + 2p</td><td>AIC y BIC</td></tr>
+      <tr><td><code>estat dwatson</code> (exige <code>tsset</code>)</td><td><code>durbin_watson(modelo.resid)</code></td><td><code>=SUMAXMENOSY2()</code> / <code>=SUMA.CUADRADOS()</code></td><td>Durbin–Watson</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>La regresión 2 completa en Python, ya sin el código 999999:</p>
+<pre class="codigo" data-lenguaje="Python"><span class="com"># --- Paquetes ---</span>
+<span class="clave">import</span> numpy <span class="clave">as</span> np                       <span class="com"># numpy: el logaritmo</span>
+<span class="clave">import</span> pandas <span class="clave">as</span> pd                      <span class="com"># pandas: leer el CSV y trabajar la tabla</span>
+<span class="clave">import</span> statsmodels.formula.api <span class="clave">as</span> smf    <span class="com"># statsmodels: regresiones escritas como fórmulas, como reg de Stata</span>
+
+<span class="com"># PROCESOS 1 a 3: cargar 7 columnas y convertirlas en números</span>
+<span class="com">#   Antes: CSV de 86 654 × 1 414 | Después: tabla de 86 654 × 7; las celdas con espacios quedan vacías (NaN)</span>
+columnas = [<span class="cad">"P523"</span>, <span class="cad">"P524A1"</span>, <span class="cad">"P513T"</span>, <span class="cad">"P207"</span>, <span class="cad">"P208A"</span>, <span class="cad">"P301A"</span>, <span class="cad">"ESTRATO"</span>]
+enaho = pd.read_csv(<span class="cad">"Enaho01a-2023-500.csv"</span>, encoding=<span class="cad">"latin1"</span>, usecols=columnas, dtype=str)
+enaho.columns = enaho.columns.str.lower()
+enaho = enaho.apply(<span class="clave">lambda</span> col: pd.to_numeric(col.str.strip(), errors=<span class="cad">"coerce"</span>))
+
+<span class="com"># PROCESO 4: quitar filas incompletas y el código 999999</span>
+<span class="com">#   Antes: 86 654 filas | Después de dropna: 25 232 | Después del 999999: 24 868</span>
+trabajadores = enaho.dropna().copy()
+trabajadores = trabajadores[trabajadores[<span class="cad">"p524a1"</span>] != <span class="num">999999</span>]
+
+<span class="com"># PROCESOS 5 a 7: crear las variables (cada línea agrega una columna)</span>
+multiplicador = trabajadores[<span class="cad">"p523"</span>].map({<span class="num">1</span>: <span class="num">30</span>, <span class="num">2</span>: <span class="num">4</span>, <span class="num">3</span>: <span class="num">2</span>, <span class="num">4</span>: <span class="num">1</span>})
+trabajadores[<span class="cad">"log_ingreso"</span>] = np.log(trabajadores[<span class="cad">"p524a1"</span>] * multiplicador)
+trabajadores[<span class="cad">"horas"</span>] = trabajadores[<span class="cad">"p513t"</span>] * <span class="num">4</span>
+trabajadores[<span class="cad">"mujer"</span>] = (trabajadores[<span class="cad">"p207"</span>] == <span class="num">2</span>).astype(int)
+trabajadores[<span class="cad">"rural"</span>] = trabajadores[<span class="cad">"estrato"</span>].between(<span class="num">6</span>, <span class="num">8</span>).astype(int)
+trabajadores[<span class="cad">"edad"</span>] = trabajadores[<span class="cad">"p208a"</span>]
+
+<span class="com"># PROCESO 9: regresión 2. mujer * rural agrega mujer, rural y mujer:rural (la interacción).</span>
+<span class="com">#   C(p301a, Treatment(1)) crea las 11 variables 0/1 de educación, con «sin nivel» (1) como base.</span>
+regresion_2 = smf.ols(<span class="cad">"log_ingreso ~ horas + mujer * rural + edad + C(p301a, Treatment(1))"</span>,
+                      trabajadores).fit(cov_type=<span class="cad">"HC1"</span>)   <span class="com"># errores robustos, como , robust</span>
+print(regresion_2.summary())   <span class="com"># R² = 0,476; con el 999999 sería 0,286, como en la clase</span></pre>
+
+  <h3>8.4 La revisión que faltaba: el código 999999</h3>
+  <p>En la clase 1 viste que el máximo del ingreso delata el código: S/ 29 999 970 al mes. <code>Modulo3.do</code> y <code>Modulo4.do</code> no lo excluyen. Así cambian los resultados al quitar esas 364 filas (1,4 %):</p>
+  <div class="tabla-desliza">
+  <table class="datos">
+    <thead><tr><th>Resultado</th><th class="num">Con el 999999 (la clase)</th><th class="num">Sin el 999999</th></tr></thead>
+    <tbody>
+      <tr><td>Trabajadores</td><td class="num">25 232</td><td class="num">24 868</td></tr>
+      <tr><td>Ingreso mensual máximo</td><td class="num">S/ 29 999 970</td><td class="num">S/ 28 000</td></tr>
+      <tr><td>Horas: pendiente (100·b)</td><td class="num">0,46 %</td><td class="num">0,44 %</td></tr>
+      <tr><td>Horas: \(R^2\)</td><td class="num">0,073</td><td class="num">0,120</td></tr>
+      <tr><td>Regresión 1: \(R^2\)</td><td class="num">0,140</td><td class="num">0,235</td></tr>
+      <tr><td>Regresión 1: mujer</td><td class="num">−0,197</td><td class="num">−0,173</td></tr>
+      <tr><td>Regresión 1: rural</td><td class="num">−0,561</td><td class="num">−0,501</td></tr>
+      <tr><td>Regresión 2: \(R^2\)</td><td class="num">0,286</td><td class="num">0,476</td></tr>
+      <tr><td>Regresión 2: universitaria completa</td><td class="num">1,756</td><td class="num">1,672</td></tr>
+      <tr><td>Regresión 2: mujer × rural</td><td class="num">−0,008 (t = −0,23)</td><td class="num">−0,035 (t = −1,62)</td></tr>
+      <tr><td>Modelo con interacción: mujer × rural</td><td class="num">−0,086 (t = −2,36)</td><td class="num">−0,112 (t = −4,51)</td></tr>
+      <tr><td>Durbin–Watson (orden del archivo)</td><td class="num">1,621</td><td class="num">1,526</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Las 364 filas son el 1,4 % de la muestra, pero su logaritmo (de 13,8 a 17,2) está muy lejos del resto (de 2,3 a 10,2). Son ruido puro en \(y\): no se relacionan con las horas ni con la educación, así que agrandan la SCT y la SCR, y el \(R^2\) cae casi a la mitad. Los coeficientes cambian menos, pero cambian.</p>
+
+  <aside class="caja caja--reto" data-reto="e19">
+    <p class="caja__titulo">Reto 8.1</p>
+    <p>¿Por qué quitar 364 filas (1,4 %) cambia tanto el \(R^2\) de la regresión 2, de 0,286 a 0,476?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="364 filas es poco. Lo que importa es cuán lejos están.">Porque la muestra se vuelve más pequeña</button>
+      <button class="opcion" type="button" data-correcta>Porque esos valores están muy lejos de los demás y el modelo no puede explicarlos</button>
+      <button class="opcion" type="button" data-pista="Las variables explicativas no cambian; cambia la y de 364 personas.">Porque cambian las variables explicativas</button>
+    </div>
+    <p class="respuesta">Correcto. El \(R^2\) es 1 − SCR/SCT. Un valor de \(\ln(29\,999\,970) \approx 17{,}2\) está a unos 10 puntos del promedio (7,0); al cuadrado, unos 100. Cada fila así pesa en la SCT y en la SCR tanto como cientos de trabajadores normales, y el modelo no puede predecirla. Por eso, revisa los faltantes disfrazados antes de estimar.</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 8 · El código">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li><code>reg</code> ↔ <code>smf.ols().fit()</code> ↔ Análisis de datos › Regresión. <code>, robust</code> ↔ <code>cov_type="HC1"</code>.</li>
+      <li><code>gen x = (condición)</code> crea una variable 0/1; <code>C(p301a)</code> o <code>i.p301a</code> crean todas las de una categoría.</li>
+      <li>364 filas con 999999 cambian el \(R^2\) de la regresión 2 de 0,286 a 0,476. Revisa el máximo de \(y\) antes de estimar.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Clase 2, archivos <code>Modulo3.do</code> y <code>Modulo4.do</code>. Esta página reproduce con Python todos los números que comentan los dos archivos (con el código 999999). Algunas observaciones, con respeto, para quien estudie con ellos:</p>
+    <ol>
+      <li><strong>El código 999999</strong> se conserva en las 364 filas: cambia el \(R^2\) y los coeficientes (tabla de 8.4).</li>
+      <li><strong>Lectura de las variables 0/1.</strong> Los comentarios de <code>Modulo4.do</code> leen los coeficientes como \(100\,b\): rural, −56,11 %; universitaria completa, 175,5 %. La lectura exacta es \(100\,(e^b - 1)\): −42,9 % y 478,6 %. El propio <code>Modulo3.do</code> usa <code>exp(_b[women]) - 1</code>, y la diapositiva 4 advierte que la lectura rápida es aproximada.</li>
+      <li><strong>Durbin–Watson en un corte transversal.</strong> El 1,621 depende del orden de las filas: con las mismas filas barajadas da 1,996. No es una prueba de autocorrelación, sino una señal de que el archivo junta a personas del mismo hogar y conglomerado. El remedio son los errores por conglomerado, como sugiere la diapositiva 10.</li>
+      <li><strong>Un paso que detendría el archivo.</strong> En <code>Modulo3.do</code>, <code>drop if missing(p523, p524a1, p207, estrato)</code> viene después de un <code>keep</code> que no incluye <code>estrato</code>: Stata se detiene con «variable estrato not found». Basta con borrar esa línea o agregar <code>estrato</code> al <code>keep</code>.</li>
+      <li><strong>El código de educación como número.</strong> <code>reg log_ingreso_mensual p301a</code> pone «básica especial» (12) por encima del posgrado (11). Las variables 0/1 de <code>Modulo4.do</code> son la forma correcta.</li>
+      <li><strong>Los VIF altos de la educación</strong> vienen de la base «sin nivel», con solo 1 % de la muestra. Con «secundaria completa» como base, el VIF máximo baja a 1,3 y las predicciones no cambian (Allison, 2012).</li>
+      <li><strong>«Si R² y R² ajustado son similares, las variables no son redundantes.»</strong> Con 25 000 personas siempre son similares: una columna de ruido también los deja iguales (parte 7).</li>
+      <li>El comentario «Regresión con término cuadrático para la edad» aparece antes de la regresión con <em>horas</em> al cuadrado.</li>
+      <li><strong>Supuestos de los multiplicadores.</strong> El pago diario × 30 supone 30 días trabajados al mes; las horas × 4 suponen 4 semanas. Y el análisis no usa el factor de expansión (<code>fac500a</code>): describe la muestra, no la población del país.</li>
+    </ol>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 11: Cierre
+     Insumo:    las ocho partes
+     Resultado: el camino de una regresión y los puentes con machine learning
+     ============================================================ -->
+<section class="parte" id="cierre">
+<div class="contenedor">
+  <p class="parte__num">Cierre</p>
+  <h2>Cómo encaja todo</h2>
+  <p>Una regresión aplicada recorre siempre el mismo camino:</p>
+  <ol class="flujo lab--ancho">
+    <li class="flujo__paso"><b>1 · Pregunta y datos</b>¿Qué comparo, con quién y con qué variables?<small>Parte 0: la ENAHO, el logaritmo y el 999999.</small></li>
+    <li class="flujo__paso"><b>2 · La recta</b>MCO, lectura en porcentaje y \(R^2\).<small>Partes 1 a 3.</small></li>
+    <li class="flujo__paso"><b>3 · Diagnóstico</b>Heterocedasticidad y errores agrupados.<small>Parte 4: robustos y por conglomerado.</small></li>
+    <li class="flujo__paso"><b>4 · Lo demás constante</b>Variables omitidas, categorías, interacciones y curvas.<small>Partes 5 y 6.</small></li>
+    <li class="flujo__paso"><b>5 · Elegir y reportar</b>Pruebas, criterios y código reproducible.<small>Partes 7 y 8.</small></li>
+  </ol>
+
+  <h3>Econometría y machine learning: los mismos objetos con otros nombres</h3>
+  <div class="tabla-desliza">
+  <table class="datos">
+    <thead><tr><th>En esta lección</th><th>En machine learning</th><th>Dónde verlo</th></tr></thead>
+    <tbody>
+      <tr><td>Mínimos cuadrados ordinarios</td><td>Minimizar el MSE</td><td><a href="leccion-02.html#demo-recta">Lección 2, laboratorio 6</a></td></tr>
+      <tr><td>\(R^2\) dentro de la muestra</td><td>\(R^2\) y MSE en los datos de prueba</td><td><a href="leccion-02.html#p4">Lección 2, parte 4</a></td></tr>
+      <tr><td>Variables 0/1 y categoría base</td><td><code>get_dummies(drop_first=True)</code></td><td><a href="leccion-02.html#p4">Lección 2, parte 4</a></td></tr>
+      <tr><td>Edad y edad al cuadrado</td><td>Regresión polinómica</td><td><a href="leccion-04.html#demo-grado">Lección 4, laboratorio 3</a></td></tr>
+      <tr><td>\(R^2\) ajustado, AIC y BIC</td><td>Validación cruzada</td><td><a href="leccion-03.html#demo-cv">Lección 3, laboratorio 4</a></td></tr>
+      <tr><td>El ruido que sube el \(R^2\)</td><td>Sobreajuste</td><td><a href="leccion-03.html">Lección 3</a></td></tr>
+      <tr><td>Multicolinealidad</td><td>Regularización (ridge y lasso)</td><td><a href="leccion-03.html#p6">Lección 3, parte 6</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p><strong>Lo que viene.</strong> Según el sílabo, el taller termina con una aplicación práctica con una base de datos peruana: formular una pregunta, preparar los datos, estimar una regresión y comunicar los resultados con cautela. Todo lo de esta página, junto.</p>
+  <p><a href="mapa-econometria.html">Ver el mapa conceptual de las clases 1 y 2 →</a></p>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 12: Ficha de repaso
+     Insumo:    todas las cajas «Recuerda» de la página
+     Resultado: una hoja de repaso imprimible
+     ============================================================ -->
+<section class="parte" id="ficha">
+<div class="contenedor ancho">
+  <p class="parte__num">Ficha de repaso</p>
+  <h2>Todo lo que debes recordar, en una sola vista</h2>
+  <p class="suave">Esta ficha copia todas las cajas «Recuerda» de la lección.</p>
+  <p><button class="boton" type="button" id="imprimir-ficha">Imprimir la ficha</button>
+     <button class="boton boton--hueco" type="button" id="borrar-avance" title="Borra los retos resueltos guardados en este navegador">Borrar mis respuestas</button></p>
+  <div class="ficha" id="ficha-contenido"></div>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 13: Glosario de símbolos
+     Insumo:    la notación de la clase 2
+     Resultado: una tabla para consultar cualquier símbolo
+     ============================================================ -->
+<section class="parte" id="simbolos">
+<div class="contenedor">
+  <p class="parte__num">Consulta</p>
+  <h2>Glosario de símbolos</h2>
+  <div class="tabla-desliza"><table class="simbolos">
+    <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th></tr></thead>
+    <tbody>
+      <tr><td>\(\beta_0,\ \beta_j\)</td><td>«beta cero», «beta jota»</td><td>Intercepto y coeficiente de la variable \(j\) en la población.</td></tr>
+      <tr><td>\(\hat\beta_j\)</td><td>«beta jota sombrero»</td><td>El coeficiente estimado con MCO.</td></tr>
+      <tr><td>\(u_i,\ \hat u_i\)</td><td>«u sub i», «u sombrero sub i»</td><td>Error (todo lo que no está en el modelo) y residuo (\(y_i - \hat y_i\)).</td></tr>
+      <tr><td>\(\hat y_i\)</td><td>«ye sombrero sub i»</td><td>La predicción del modelo para la persona \(i\).</td></tr>
+      <tr><td>\(E(u \mid x) = 0\)</td><td>«esperanza de u dado equis igual a cero»</td><td>Lo que no está en el modelo no se mueve con \(x\).</td></tr>
+      <tr><td>SCT, SCE, SCR</td><td>«sumas de cuadrados»</td><td>Variación total, explicada y sin explicar.</td></tr>
+      <tr><td>\(R^2,\ \bar R^2\)</td><td>«erre cuadrado», «erre cuadrado ajustado»</td><td>Proporción explicada; la misma, castigada por el número de variables.</td></tr>
+      <tr><td>\(n,\ k,\ p\)</td><td>«ene», «ka», «pe»</td><td>Observaciones, variables explicativas y parámetros (\(p = k + 1\)).</td></tr>
+      <tr><td>\(\text{ee}(\hat\beta_j)\)</td><td>«error estándar»</td><td>Cuánto variaría el coeficiente entre muestras.</td></tr>
+      <tr><td>\(t,\ F\)</td><td>«te», «efe»</td><td>Estadísticos para probar uno o varios coeficientes.</td></tr>
+      <tr><td>\(\text{LM},\ \chi^2_q\)</td><td>«ele eme», «ji cuadrado»</td><td>Estadístico de White y su distribución de referencia.</td></tr>
+      <tr><td>\(d,\ \hat\rho\)</td><td>«de», «ro sombrero»</td><td>Durbin–Watson y la correlación de cada residuo con el anterior.</td></tr>
+      <tr><td>VIF</td><td>«factor de inflación de la varianza»</td><td>\(1/(1 - R_j^2)\): cuánto reproducen las demás variables a la variable \(j\).</td></tr>
+      <tr><td>AIC, BIC</td><td>«criterios de Akaike y bayesiano»</td><td>Ajuste más un castigo por parámetro; menor es mejor.</td></tr>
+      <tr><td>\(e^{b} - 1\)</td><td>«e a la be menos uno»</td><td>Lectura exacta, en proporción, de un coeficiente con \(\ln y\).</td></tr>
+      <tr><td>\(\tilde\beta_1,\ \hat\delta_1\)</td><td>«beta uno tilde», «delta uno sombrero»</td><td>Coeficiente del modelo corto y relación entre la variable omitida y la incluida.</td></tr>
+    </tbody>
+  </table></div>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 14: Créditos y autorías
+     Insumo:    todas las fuentes usadas en la lección
+     Resultado: quién hizo cada material y qué se tomó de cada uno
+     ============================================================ -->
+<section class="parte" id="creditos">
+<div class="contenedor">
+  <p class="parte__num">Créditos</p>
+  <h2>Créditos y autorías</h2>
+  <p>Esta página es un material de estudio. No reemplaza a la clase ni a sus lecturas: las explica con otras palabras, con ejemplos y con laboratorios. No reproduce las diapositivas; cita sus páginas para que las consultes.</p>
+
+  <h3>Material del curso: la base de esta lección</h3>
+  <ul class="lecturas">
+    <li><strong>Alfonso Rodríguez</strong>, profesor del «Taller de Introducción a la Econometría Aplicada», Diplomatura en Ciencia de Datos para las Ciencias Sociales y la Gestión Pública, QLAB, Pontificia Universidad Católica del Perú (PUCP), 2026.</li>
+    <li>Rodríguez, A. (2026). <em>Regresión lineal simple y múltiple</em> (diapositivas de la Clase 2; módulos 3 y 4). QLAB–PUCP. La secuencia de temas, los supuestos, las pruebas y los ejemplos de Costa, Sierra y Selva, de la mortalidad infantil y de la función de costos siguen estas diapositivas.</li>
+    <li>Rodríguez, A. <code>Modulo3.do</code> (regresión lineal simple) y <code>Modulo4.do</code> (regresión lineal múltiple): archivos de comandos de Stata de la Clase 2. Las regresiones, las variables y las pruebas de esta página los siguen.</li>
+    <li>QLAB–PUCP. Sílabo del «Taller de Introducción a la Econometría Aplicada» (2026).</li>
+    <li>Gujarati, D. N. y Porter, D. C. (2009). <em>Econometría</em> (5.ª ed.). McGraw-Hill. Bibliografía de las diapositivas.</li>
+  </ul>
+
+  <h3>Datos</h3>
+  <p>Instituto Nacional de Estadística e Informática (INEI). Encuesta Nacional de Hogares (ENAHO) 2023, módulo 500 (empleo e ingresos), archivo <code>Enaho01a-2023-500.csv</code> de los materiales de la clase. Los cálculos son propios, hechos con <code>fuente/datos_econometria_02.py</code>, sin factor de expansión: describen la muestra, no la población. El script comprueba primero que reproduce los números de la clase (con el código 999999) y se detiene si alguno no coincide.</p>
+
+  <h3>Ejemplos propios de esta página</h3>
+  <p>Son de Diego Sime y Claude Code: la selección de 12 y de 600 trabajadores, la simulación de ajuste y precisión, los 512 modelos de «Arma tu modelo» y su columna de ruido, la variable «superior» y la descomposición del sesgo por variable omitida, los cambios de categoría base, los órdenes de filas para Durbin–Watson, los errores por conglomerado y los retos.</p>
+
+  <h3>Otras obras citadas</h3>
+  <ul class="lecturas">
+    <li>Akaike, H. (1974). A new look at the statistical model identification. <em>IEEE Transactions on Automatic Control</em>, 19(6), 716–723.</li>
+    <li>Allison, P. (2012). When Can You Safely Ignore Multicollinearity? <em>Statistical Horizons</em> (blog).</li>
+    <li>Durbin, J. y Watson, G. S. (1950). Testing for Serial Correlation in Least Squares Regression: I. <em>Biometrika</em>, 37(3/4), 409–428.</li>
+    <li>Freudenthal, H. (1973). <em>Mathematics as an Educational Task</em>. Reidel.</li>
+    <li>Freudenthal, H. (1991). <em>Revisiting Mathematics Education: China Lectures</em>. Kluwer.</li>
+    <li>Legendre, A.-M. (1805). <em>Nouvelles méthodes pour la détermination des orbites des comètes</em>. Apéndice sobre el método de los mínimos cuadrados.</li>
+    <li>Mill, J. S. (1843). <em>A System of Logic</em>, libro III, capítulo 8.</li>
+    <li>Moulton, B. R. (1990). An Illustration of a Pitfall in Estimating the Effects of Aggregate Variables on Micro Units. <em>The Review of Economics and Statistics</em>, 72(2), 334–338. Sobre los errores agrupados.</li>
+    <li>Schwarz, G. (1978). Estimating the Dimension of a Model. <em>The Annals of Statistics</em>, 6(2), 461–464.</li>
+    <li>Treffers, A. (1987). <em>Three Dimensions: A Model of Goal and Theory Description in Mathematics Instruction. The Wiskobas Project</em>. Reidel.</li>
+    <li>White, H. (1980). A Heteroskedasticity-Consistent Covariance Matrix Estimator and a Direct Test for Heteroskedasticity. <em>Econometrica</em>, 48(4), 817–838.</li>
+  </ul>
+
+  <h3>Diseño y herramientas</h3>
+  <p>El tema visual se inspira en la paleta (negro, blanco y menta) y la tipografía editorial de <em>MIT Technology Review</em>. No usa sus logotipos, fuentes comerciales ni contenidos, y la página no tiene relación con la revista. Tipografías: Inter Tight, IBM Plex Mono, Newsreader y Schibsted Grotesk (SIL Open Font License), vía Google Fonts. Fórmulas: <a href="https://katex.org/">KaTeX</a> (licencia MIT). Gráficos: JavaScript propio, sin otras librerías.</p>
+
+  <h3>Elaboración y licencia</h3>
+  <p>Texto, diseño, laboratorios y código: Diego Sime con Claude Code (Anthropic), diciembre de 2026. La licencia MIT del repositorio cubre solo el código y el texto propios. Las diapositivas, los archivos de comandos y las demás obras citadas pertenecen a sus autores y no se reproducen aquí.</p>
+</div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="contenedor">
+    <p>Aprendizaje de Machine Learning y econometría · Material de estudio basado en las clases del <strong>prof. Alfonso Rodríguez</strong> (Taller de Introducción a la Econometría Aplicada, QLAB–PUCP, 2026). Texto en lenguaje simple, según el estándar ASD-STE100 adaptado al español.</p>
+    <p>Elaborado por Diego Sime con Claude Code · <a href="econometria-01.html">← Clase 1</a> · <a href="mapa-econometria.html">Mapa conceptual</a> · <a href="#creditos">Créditos y autorías</a> · <a href="index.html">Volver al curso</a> · <a href="https://github.com/diegosimemirror/aprendizaje_ML">Código en GitHub</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

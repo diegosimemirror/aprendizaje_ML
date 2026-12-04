@@ -1,0 +1,201 @@
+/* ============================================================
+   tema-tr.css: un tema editorial inspirado en MIT Technology Review.
+   Se carga DESPUÉS de estilos.css y solo actúa si la página tiene
+   <html class="tema-tr">. Las demás lecciones no cambian.
+
+   Idea del diseño (tomada de technologyreview.com, sin copiar su marca):
+     - Blanco y negro casi puros, con un solo color de acento: menta.
+     - Titulares grandes, en una grotesca apretada (aquí, Inter Tight).
+     - Etiquetas cortas en mayúsculas y letra monoespaciada (IBM Plex Mono).
+     - Texto largo con serifa (Newsreader, la misma del curso).
+     - Esquinas rectas, reglas negras finas y una portada en banda negra.
+   ============================================================ */
+
+/* Tipografías libres (SIL Open Font License), vía Google Fonts. */
+@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
+
+/* ============================================================
+   PROCESO 1: Colores y letras del tema
+   Insumo:    las variables de estilos.css
+   Resultado: las mismas variables con la paleta del tema (el JavaScript
+              de los gráficos las lee, así que los gráficos también cambian)
+   ============================================================ */
+:root.tema-tr {
+  --papel: #ffffff;
+  --papel-2: #ffffff;
+  --tinta: #08090c;
+  --tinta-suave: #4b4f58;
+  --linea: #d7d9de;
+  --gris-tr: #ebecf0;
+  --menta: #a0f5e9;
+  --menta-viva: #89f0e1;
+  --petroleo: #004142;
+
+  --acento: #006a66;            /* petróleo legible sobre blanco: enlaces y botones */
+  --acento-suave: #e6fcf8;
+
+  --reto: #006a66;      --reto-fondo: #effdfa;
+  --recuerda: #a0f5e9;  --recuerda-fondo: #08090c;   /* «Recuerda» va en negativo: fondo negro */
+  --formula: #08090c;   --formula-fondo: #ffffff;
+  --filosofia: #08090c; --filosofia-fondo: #ebecf0;
+  --clase: #4b4f58;     --clase-fondo: #ffffff;
+
+  --g-eje: #8a8e98;
+  --g-rejilla: #eceef1;
+  --g-serie1: #00837d;   /* petróleo: datos y modelo */
+  --g-serie2: #ff5a1f;   /* naranja señal: lo que mueves tú */
+  --g-serie3: #08090c;   /* tinta: referencia */
+  --g-serie4: #d81b47;   /* rojo: error, residuo */
+  --g-relleno: rgba(0, 131, 125, 0.12);
+  --g-mapa-bajo: #effdfa;
+  --g-mapa-alto: #89f0e1;
+
+  --bien: #00706b;  --bien-fondo: #e6fcf8;
+  --mal: #c4122f;   --mal-fondo: #fdeef1;
+
+  --letra-titulos: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  --letra-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --radio: 2px;
+  color-scheme: light;
+}
+
+/* Modo oscuro del tema: automático según el sistema, salvo que la página fije data-tema. */
+@media (prefers-color-scheme: dark) {
+  :root.tema-tr:not([data-tema="claro"]) {
+    --papel: #111318; --papel-2: #181b21; --tinta: #f3f4f6; --tinta-suave: #a9aeb8; --linea: #2b2e36; --gris-tr: #22262e;
+    --acento: #a0f5e9; --acento-suave: #0d2423;
+    --reto: #a0f5e9; --reto-fondo: #0c1d1c;
+    --recuerda: #08090c; --recuerda-fondo: #a0f5e9;
+    --formula: #f3f4f6; --formula-fondo: #111318;
+    --filosofia: #f3f4f6; --filosofia-fondo: #1a1c22;
+    --clase: #a9aeb8; --clase-fondo: #08090c;
+    --g-eje: #6c717c; --g-rejilla: #1e2128;
+    --g-serie1: #5fe8d4; --g-serie2: #ff8a50; --g-serie3: #f3f4f6; --g-serie4: #ff5c7f;
+    --g-relleno: rgba(95, 232, 212, 0.14);
+    --g-mapa-bajo: #0c1d1c; --g-mapa-alto: #1f6b63;
+    --bien: #7ff0de; --bien-fondo: #0c2422; --mal: #ff8fa3; --mal-fondo: #2d1218;
+    color-scheme: dark;
+  }
+}
+:root.tema-tr[data-tema="oscuro"] {
+  --papel: #111318; --papel-2: #181b21; --tinta: #f3f4f6; --tinta-suave: #a9aeb8; --linea: #2b2e36; --gris-tr: #22262e;
+  --acento: #a0f5e9; --acento-suave: #0d2423;
+  --reto: #a0f5e9; --reto-fondo: #0c1d1c;
+  --recuerda: #08090c; --recuerda-fondo: #a0f5e9;
+  --formula: #f3f4f6; --formula-fondo: #111318;
+  --filosofia: #f3f4f6; --filosofia-fondo: #1a1c22;
+  --clase: #a9aeb8; --clase-fondo: #08090c;
+  --g-eje: #6c717c; --g-rejilla: #1e2128;
+  --g-serie1: #5fe8d4; --g-serie2: #ff8a50; --g-serie3: #f3f4f6; --g-serie4: #ff5c7f;
+  --g-relleno: rgba(95, 232, 212, 0.14);
+  --g-mapa-bajo: #0c1d1c; --g-mapa-alto: #1f6b63;
+  --bien: #7ff0de; --bien-fondo: #0c2422; --mal: #ff8fa3; --mal-fondo: #2d1218;
+  color-scheme: dark;
+}
+
+
+/* ============================================================
+   PROCESO 2: Titulares, etiquetas y enlaces
+   Insumo:    h1 a h4, etiquetas de parte y enlaces
+   Resultado: titulares grandes y apretados; etiquetas en mono y mayúsculas
+   ============================================================ */
+.tema-tr h1, .tema-tr h2, .tema-tr h3, .tema-tr h4 { letter-spacing: -0.03em; }
+.tema-tr h2 { font-size: clamp(1.9rem, 4.4vw, 2.9rem); line-height: 1.04; font-weight: 700; }
+.tema-tr h3 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+.tema-tr a { color: var(--acento); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.tema-tr a:hover { text-decoration-thickness: 2px; }
+
+.tema-tr .parte { border-top: 2px solid var(--tinta); }
+.tema-tr .parte__num,
+.tema-tr .caja__titulo,
+.tema-tr .lab__titulo,
+.tema-tr table.datos th,
+.tema-tr table.simbolos th,
+.tema-tr .util::before,
+.tema-tr .lee::before {
+  font-family: var(--letra-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.tema-tr .parte__num { color: var(--tinta); font-size: 0.8rem; font-weight: 500; display: inline-block; border-bottom: 3px solid var(--menta-viva, #89f0e1); padding-bottom: 2px; }
+.tema-tr .parte__pregunta { font-style: normal; font-family: var(--letra-titulos); font-size: 1.35rem; letter-spacing: -0.01em; color: var(--tinta-suave); }
+
+
+/* ============================================================
+   PROCESO 3: Barra superior y portada en banda negra
+   Insumo:    la barra fija y la portada de la lección
+   Resultado: cabecera negra con menta, como una revista
+   ============================================================ */
+.tema-tr .barra { background: #08090c; border-bottom: 1px solid #08090c; color: #f3f4f6; backdrop-filter: none; }
+.tema-tr .barra__curso { color: #ffffff; font-weight: 800; letter-spacing: -0.02em; }
+.tema-tr .barra__partes a { color: #b9bdc6; border-radius: 0; font-family: var(--letra-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.tema-tr .barra__partes a:hover, .tema-tr .barra__partes a.activa { background: transparent; color: #a0f5e9; box-shadow: inset 0 -2px 0 #a0f5e9; }
+.tema-tr .barra__retos { color: #a0f5e9; font-family: var(--letra-mono); font-size: 0.78rem; }
+.tema-tr .barra__tema { color: #f3f4f6; border-color: #3a3d45; border-radius: 0; }
+.tema-tr .barra__avance { background: #a0f5e9; }
+
+/* La portada ocupa todo el ancho: la sombra pinta el negro hasta los bordes sin mover nada. */
+.tema-tr .portada {
+  background: #08090c; color: #f3f4f6;
+  box-shadow: 0 0 0 100vmax #08090c; clip-path: inset(0 -100vmax);
+  padding: clamp(44px, 8vw, 96px) 0 clamp(36px, 5vw, 56px);
+  margin-bottom: 36px;
+}
+.tema-tr .portada h1 { color: #ffffff; font-size: clamp(2.5rem, 7vw, 4.8rem); line-height: 1; letter-spacing: -0.035em; font-weight: 700; margin: 0.25em 0 0.35em; }
+.tema-tr .portada__etiqueta { font-family: var(--letra-mono); color: #a0f5e9; font-weight: 500; font-size: 0.78rem; letter-spacing: 0.14em; }
+.tema-tr .portada__sub { color: #c9ccd3; font-size: 1.3rem; }
+.tema-tr .portada__datos { color: #a9aeb8; font-family: var(--letra-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; border-top: 1px solid #2b2e36; padding-top: 14px; }
+.tema-tr .portada a { color: #a0f5e9; }
+
+
+/* ============================================================
+   PROCESO 4: Cajas, laboratorios, botones y tablas
+   Insumo:    las piezas de estilos.css
+   Resultado: las mismas piezas con esquinas rectas y reglas finas
+   ============================================================ */
+.tema-tr .caja { border-radius: 0; border-width: 0; border-top: 3px solid var(--tinta); }
+.tema-tr .caja__titulo { font-size: 0.74rem; font-weight: 600; }
+.tema-tr .caja--reto { background: var(--reto-fondo); border-top-color: var(--reto); }
+.tema-tr .caja--reto .caja__titulo::before { border-radius: 0; }
+/* «Recuerda» en negativo: el texto toma el color del papel (blanco en modo claro, negro en oscuro). */
+.tema-tr .caja--recuerda { color: var(--papel); border-top-color: var(--recuerda); }
+.tema-tr .caja--recuerda a, .tema-tr .caja--recuerda code { color: inherit; background: transparent; }
+.tema-tr .caja--formula { border: 1px solid var(--tinta); border-top-width: 3px; }
+.tema-tr .caja--formula .caja__titulo, .tema-tr .lee::before { color: var(--tinta); }
+.tema-tr .caja--filosofia { border-top-color: var(--tinta); }
+.tema-tr .caja--clase { border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); padding-left: 0; padding-right: 0; }
+.tema-tr .caja--autoria { border: 1px solid var(--tinta); border-top: 3px solid var(--tinta); }
+.tema-tr .caja--autoria .caja__titulo { color: var(--tinta); }
+.tema-tr .caja--metodo { background: var(--acento-suave); border-top-color: var(--acento); }
+.tema-tr .caja--metodo .caja__titulo { color: var(--acento); }
+.tema-tr .caja--metodo .caja__titulo::before { content: "↺"; }
+
+.tema-tr .lab { border-radius: 0; border: 1px solid var(--tinta); box-shadow: none; }
+.tema-tr .lab__titulo { font-size: 0.78rem; font-weight: 600; color: var(--tinta); border-bottom: 1px solid var(--linea); padding-bottom: 8px; margin-bottom: 10px; }
+.tema-tr .lab canvas { border-radius: 0; }
+.tema-tr .lab__lectura { border-radius: 0; background: var(--gris-tr); }
+.tema-tr .boton { border-radius: 0; border-color: var(--tinta); background: var(--tinta); color: var(--papel); }
+.tema-tr .boton--hueco { background: transparent; color: var(--tinta); }
+.tema-tr .boton[aria-pressed="true"] { background: var(--tinta); color: var(--papel); box-shadow: inset 0 -3px 0 var(--menta-viva, #89f0e1); }
+.tema-tr .opcion { border-radius: 0; }
+.tema-tr .util { border-left-color: var(--acento); border-radius: 0; }
+.tema-tr details.mas { border-radius: 0; }
+.tema-tr table.datos th { font-size: 0.7rem; font-weight: 500; }
+.tema-tr table.datos thead th { border-bottom: 2px solid var(--tinta); }
+.tema-tr .flujo__paso { border-radius: 0; border-color: var(--tinta); }
+.tema-tr pre.codigo { border-radius: 0; background: #08090c; font-family: var(--letra-mono); font-size: 0.82rem; }
+.tema-tr pre.codigo .clave { color: #a0f5e9; }
+.tema-tr pre.codigo .cad { color: #ffb38a; }
+.tema-tr pre.codigo .num { color: #c4b5fd; }
+.tema-tr code { font-family: var(--letra-mono); font-size: 0.84em; background: var(--gris-tr); border-radius: 0; }
+.tema-tr .duo > div { border-radius: 0; }
+.tema-tr .pie { border-top: 2px solid var(--tinta); }
+.tema-tr .antes-despues > div { border-radius: 0; }
+
+/* Interruptores de «Arma tu modelo»: casillas grandes que se leen como botones. */
+.tema-tr .interruptores { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tema-tr .interruptores label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--tinta); padding: 6px 10px; cursor: pointer; user-select: none; }
+.tema-tr .interruptores input { accent-color: var(--acento); margin: 0; }
+.tema-tr .interruptores label:has(input:checked) { background: var(--tinta); color: var(--papel); }
+.tema-tr .interruptores label:has(input:checked) input { accent-color: var(--menta-viva, #89f0e1); }
