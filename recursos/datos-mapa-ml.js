@@ -1,14 +1,16 @@
-/* Mapa conceptual de Machine Learning: lecciones 1 a 4.
+/* Mapa conceptual de Machine Learning: lecciones 1 a 6.
    Cada concepto tiene un ejemplo sin fórmulas y enlaces a la sección donde se estudia.
    Cada arista se lee como una oración (ver la clave «frase»). */
 window.MAPA = {
-  ancho: 1180, alto: 1135,
+  ancho: 1180, alto: 1495,
   zonas: [
     { titulo: '1 · De la realidad a los datos', x: 10, y: 10, w: 1160, h: 462, color: '--acento' },
     { titulo: '2 · Predecir con probabilidades', x: 10, y: 485, w: 375, h: 400, color: '--recuerda' },
     { titulo: '3 · Aprender: medir y bajar el error', x: 395, y: 485, w: 370, h: 390, color: '--filosofia' },
     { titulo: '4 · Probar con casos nuevos y elegir', x: 775, y: 485, w: 395, h: 495, color: '--reto' },
-    { titulo: '5 · El límite', x: 395, y: 990, w: 370, h: 125, color: '--clase' }
+    { titulo: '5 · El límite', x: 395, y: 990, w: 370, h: 125, color: '--clase' },
+    { titulo: '6 · Juzgar un clasificador', x: 10, y: 1125, w: 565, h: 360, color: '--formula' },
+    { titulo: '7 · Árboles, bosques y boosting', x: 585, y: 1125, w: 585, h: 360, color: '--g-serie2' }
   ],
   nodos: [
     // ---- 1 · De la realidad a los datos ----
@@ -131,7 +133,66 @@ window.MAPA = {
     { id: 'predexp', titulo: 'Predecir no es explicar', x: 580, y: 1055, donde: 'L1 · econometría',
       corto: 'Acertar con casos nuevos no dice por qué ocurren las cosas.',
       ejemplo: 'Un modelo puede ordenar bien qué distritos auditar primero sin decir si el canon minero causa corrupción. Para hablar de causas hace falta otro diseño: es el trabajo de la econometría.',
-      enlaces: [{ texto: 'Lección 1 · Parte 5: predecir o explicar', href: 'leccion-01.html#p5' }, { texto: 'Mapa conceptual de econometría', href: 'mapa-econometria.html' }] }
+      enlaces: [{ texto: 'Lección 1 · Parte 5: predecir o explicar', href: 'leccion-01.html#p5' }, { texto: 'Mapa conceptual de econometría', href: 'mapa-econometria.html' }] },
+    // ---- 6 · Juzgar un clasificador (lección 5) ----
+    { id: 'nulo', titulo: 'Clasificador nulo y prevalencia', x: 100, y: 1185, donde: 'L5',
+      corto: 'El «modelo» que siempre responde la clase más común. Es la vara mínima.',
+      ejemplo: 'Decir «nadie deserta» acierta el 84,9 % en la base del cuaderno 3; en la base Default de ISLP, «nadie deja de pagar» acierta el 96,67 %. Con pocos positivos, la exactitud casi solo mira a los negativos.',
+      enlaces: [{ texto: 'Lección 5 · Parte 3: la trampa de la exactitud', href: 'leccion-05.html#p3' }, { texto: 'Lección 5 · Laboratorio 3', href: 'leccion-05.html#demo-trampa' }] },
+    { id: 'roc', titulo: 'Curva ROC', x: 290, y: 1185, donde: 'L5',
+      corto: 'Todos los umbrales a la vez: falsas alarmas (1 − especificidad) en un eje y sensibilidad en el otro.',
+      ejemplo: 'Un operador de radar decide cuán clara debe ser una mancha para dar la alarma. Cada nivel de exigencia da un punto; todos juntos forman la curva. La diagonal es el azar. En el ejemplo de la clase, de 70 pacientes sanos el modelo deja tranquilos a 65: especificidad 0,929.',
+      enlaces: [{ texto: 'Lección 5 · Parte 6: la curva ROC', href: 'leccion-05.html#p6' }, { texto: 'Lección 5 · Laboratorio 2: cien pacientes', href: 'leccion-05.html#demo-pacientes' }] },
+    { id: 'metricaperdida', titulo: 'Métrica frente a pérdida', x: 485, y: 1185, donde: 'L5 · L6',
+      corto: 'La pérdida guía el entrenamiento; la métrica juzga al modelo para quien decide.',
+      ejemplo: 'Una nota de examen solo cuenta respuestas correctas, pero para estudiar sirve saber cuán seguro estabas. El modelo del bono se entrenó con la pérdida logarítmica (0,404 en prueba) y se juzga con la exactitud (82,6 %).',
+      enlaces: [{ texto: 'Lección 5 · Parte 1: dos números para dos trabajos', href: 'leccion-05.html#p1' }, { texto: 'Lección 1 · Parte 1: medir el error', href: 'leccion-01.html#p1' }] },
+    { id: 'f1', titulo: 'F1: media armónica', x: 100, y: 1305, donde: 'L2 · L5',
+      corto: 'Un solo número que no deja que una buena precisión esconda una mala sensibilidad, o al revés.',
+      ejemplo: 'Ir a Chosica a 60 km/h y volver a 20 km/h da 30 km/h de media, no 40. Igual, «todos desertan» tiene media aritmética 0,576 pero F1 0,263.',
+      enlaces: [{ texto: 'Lección 5 · Parte 5: por qué armónica', href: 'leccion-05.html#p5' }, { texto: 'Lección 5 · Laboratorio 5', href: 'leccion-05.html#demo-f1' }] },
+    { id: 'costoumbral', titulo: 'Umbral según el costo', x: 290, y: 1305, donde: 'L5',
+      corto: 'El mejor umbral depende de cuánto cuesta cada error; esos precios son juicios de valor.',
+      ejemplo: 'En un bono para informales, dar el bono a un formal es filtración y dejar fuera a un informal es subcobertura. Si la subcobertura pesa 3 veces más, el umbral baja de 0,50 a 0,26.',
+      enlaces: [{ texto: 'Lección 5 · Parte 4: ¿qué error cuesta más?', href: 'leccion-05.html#p4' }, { texto: 'Lección 5 · Laboratorio 4', href: 'leccion-05.html#demo-costo' }, { texto: 'Lección 2 · Laboratorio 5: mueve el umbral', href: 'leccion-02.html#demo-umbral' }] },
+    { id: 'auc', titulo: 'AUC: un sorteo de pares', x: 485, y: 1305, donde: 'L5',
+      corto: 'El área bajo la curva ROC: la probabilidad de que un positivo al azar reciba más puntaje que un negativo al azar.',
+      ejemplo: 'En el bono, el modelo ordena bien 87 de cada 100 pares (AUC 0,872). En deserción, 49 de cada 100 (0,493): una moneda, aunque su exactitud sea 84,9 %.',
+      enlaces: [{ texto: 'Lección 5 · Parte 6: el área bajo la curva', href: 'leccion-05.html#p6' }, { texto: 'Lección 5 · Laboratorio 6: sortea pares', href: 'leccion-05.html#demo-roc' }] },
+    { id: 'iou', titulo: 'IoU en imágenes', x: 100, y: 1425, donde: 'L5',
+      corto: 'Área común entre dos cajas (o dos conjuntos de píxeles) dividida entre el área que cubren juntas.',
+      ejemplo: 'Una caja del mismo tamaño corrida medio ancho tiene IoU 1/3; por convención, una detección cuenta como acierto desde 0,5. El mIoU promedia el IoU de cada clase de píxeles.',
+      enlaces: [{ texto: 'Lección 5 · Parte 7: imágenes', href: 'leccion-05.html#p7' }, { texto: 'Lección 5 · Laboratorio 7', href: 'leccion-05.html#demo-iou' }] },
+
+    // ---- 7 · Árboles, bosques y boosting (lección 6) ----
+    { id: 'impureza', titulo: 'Gini y entropía', x: 675, y: 1185, donde: 'L6',
+      corto: 'Cuán mezclado está un grupo: 0 si todos son de la misma clase; lo máximo si está mitad y mitad.',
+      ejemplo: 'De 297 pacientes, 137 tienen la enfermedad: el Gini vale 0,497. La pregunta «¿la prueba con talio salió normal?» deja dos grupos más puros y baja el Gini a 0,360. Por eso es la primera pregunta del árbol.',
+      enlaces: [{ texto: 'Lección 6 · Laboratorio 6: ¿qué tan mezclado está?', href: 'leccion-06.html#demo-impureza' }, { texto: 'Lección 6 · Laboratorio 7: la primera pregunta del triaje', href: 'leccion-06.html#demo-pregunta' }] },
+    { id: 'bagging', titulo: 'Bagging y error fuera de la bolsa', x: 870, y: 1185, donde: 'L6',
+      corto: 'Muchos árboles hechos con muestras bootstrap, que promedian o votan. Los casos que cada muestra deja fuera sirven de prueba.',
+      ejemplo: 'Un termómetro barato se equivoca; el promedio de diez se equivoca menos. Cada muestra bootstrap deja fuera cerca del 37 % de los pacientes: con ellos se mide el error sin gastar datos de prueba.',
+      enlaces: [{ texto: 'Lección 6 · Laboratorio 8: otra muestra, otro árbol', href: 'leccion-06.html#demo-inestable' }, { texto: 'Lección 6 · Laboratorio 9: más árboles, menos error', href: 'leccion-06.html#demo-bosque' }] },
+    { id: 'bosque', titulo: 'Bosque aleatorio', x: 1060, y: 1185, donde: 'L6',
+      corto: 'Bagging con un sorteo de variables en cada corte, para que los árboles no se copien entre sí.',
+      ejemplo: 'Un comité de expertos que leen las mismas fuentes suma pocas opiniones. Si en cada corte el árbol solo elige entre 4 de las 18 columnas de Heart, los árboles se parecen menos. Con Hitters, el bosque gana a Lasso en 197 de 200 particiones.',
+      enlaces: [{ texto: 'Lección 6 · Laboratorio 11: el jurado de Condorcet', href: 'leccion-06.html#demo-jurado' }, { texto: 'Lección 6 · Laboratorio 14: la misma cancha', href: 'leccion-06.html#demo-cancha' }] },
+    { id: 'arbol', titulo: 'Árbol de decisión', x: 675, y: 1305, donde: 'L6',
+      corto: 'Preguntas de sí o no, en cadena, aprendidas de los datos. Cada hoja predice el promedio o la clase más común de su caja.',
+      ejemplo: 'Con Hitters, el árbol pregunta primero si el jugador lleva menos de 4,5 años en la liga: esos ganan unos 165 mil dólares. A los demás les pregunta si hicieron menos de 117,5 hits. En Excel sería una fórmula SI dentro de otra.',
+      enlaces: [{ texto: 'Lección 6 · Laboratorio 1: corta la nube en cajas', href: 'leccion-06.html#demo-cajas' }, { texto: 'Lección 6 · Laboratorio 3: haz crecer el árbol', href: 'leccion-06.html#demo-crecer' }] },
+    { id: 'importancia', titulo: 'Importancia de las variables', x: 1060, y: 1305, donde: 'L6',
+      corto: 'Cuánto usa el bosque cada variable. Se mide por impureza o por permutación.',
+      ejemplo: 'Una columna de números al azar queda en el puesto 7 de 14 por impureza, pero casi en cero por permutación. Antes de presentar un ranking, compáralo con la permutación. Y una variable importante para predecir no es por eso una causa.',
+      enlaces: [{ texto: 'Lección 6 · Laboratorio 12: ¿qué variables usa el bosque?', href: 'leccion-06.html#demo-importancia' }] },
+    { id: 'boosting', titulo: 'Boosting', x: 675, y: 1425, donde: 'L6',
+      corto: 'Árboles pequeños en serie: cada uno corrige los residuos que dejaron los anteriores.',
+      ejemplo: 'Un estudiante resuelve una práctica, revisa en qué falló y estudia solo eso; después, otra práctica. Con una tasa de aprendizaje pequeña avanza despacio pero predice mejor; con demasiados árboles empieza a aprender el ruido.',
+      enlaces: [{ texto: 'Lección 6 · Laboratorio 13: boosting, árbol por árbol', href: 'leccion-06.html#demo-boosting' }] },
+    { id: 'poda', titulo: 'Podar el árbol', x: 870, y: 1425, donde: 'L6',
+      corto: 'Crecer un árbol grande y cortarle ramas, con un precio por hoja que se elige con validación cruzada.',
+      ejemplo: 'Sin podar, un árbol de Hitters tiene 126 hojas para 131 jugadores: memoriza. Con el precio que elige la validación cruzada quedan 4 hojas, y el error con jugadores nuevos baja de 0,41 a 0,28. Es la idea de Lasso: un precio, ahora por cada hoja.',
+      enlaces: [{ texto: 'Lección 6 · Laboratorio 5: poda con α', href: 'leccion-06.html#demo-poda' }, { texto: 'Lección 3 · Parte 6: el precio de Lasso', href: 'leccion-03.html#p6' }] }
   ],
   aristas: [
     { de: 'realidad', a: 'pgd', etq: 'produce los datos mediante un', frase: 'La realidad produce los datos mediante un mecanismo que no vemos completo: el proceso generador de datos.' },
@@ -168,6 +229,25 @@ window.MAPA = {
     { de: 'regularizacion', a: 'sesgovarianza', etq: 'bajan la varianza:', frase: 'Ridge y Lasso bajan la varianza a cambio de un poco de sesgo.' },
     { de: 'bootstrap', a: 'sesgovarianza', etq: 'mide sin fórmula la variación:', lado: 'izquierda', frase: 'El bootstrap mide, sin fórmula, cuánto varía un resultado de una muestra a otra.' },
     { de: 'metricas', a: 'predexp', etq: 'acertar mucho no basta:', frase: 'Acertar mucho no basta para explicar por qué ocurre algo.' },
-    { de: 'regularizacion', a: 'predexp', etq: 'Lasso elige variables para predecir:', curva: -50, frase: 'Lasso elige las variables que mejor predicen, no las que causan el resultado.' }
+    { de: 'regularizacion', a: 'predexp', etq: 'Lasso elige variables para predecir:', curva: -50, frase: 'Lasso elige las variables que mejor predicen, no las que causan el resultado.' },
+    // ---- lección 5 ----
+    { de: 'bayes', a: 'nulo', etq: 'la tasa base fija la vara del', t: 0.35, frase: 'La tasa base de Bayes es la prevalencia: fija la vara mínima del clasificador nulo.' },
+    { de: 'nulo', a: 'metricas', etq: 'obliga a mirar', t: 0.3, frase: 'El clasificador nulo muestra que la exactitud engaña con clases raras, y obliga a mirar la precisión y la sensibilidad.' },
+    { de: 'nulo', a: 'f1', etq: 'engaña con la exactitud, no con la', frase: 'El clasificador nulo engaña con la exactitud, pero no con la F1: si no marca a nadie, su F1 es 0.' },
+    { de: 'metricas', a: 'roc', etq: 'para todos los umbrales forman la', t: 0.55, lado: 'izquierda', frase: 'La sensibilidad y la tasa de falsas alarmas, calculadas para todos los umbrales, forman la curva ROC.' },
+    { de: 'metricaperdida', a: 'metricas', etq: 'después se juzga con', t: 0.65, frase: 'Después de entrenar con la pérdida, el modelo se juzga con métricas como la precisión y la sensibilidad.' },
+    { de: 'costoumbral', a: 'roc', etq: 'elige el punto de la', dy: 8, frase: 'El costo de cada error elige el punto de la curva ROC donde conviene trabajar: el umbral.' },
+    { de: 'roc', a: 'auc', etq: 'se resume en el', t: 0.55, lado: 'arriba', frase: 'La curva ROC se resume en un número: el área bajo la curva.' },
+    { de: 'iou', a: 'f1', etq: 'con un corte en 0,5 vuelve a la', frase: 'Con un umbral de IoU de 0,5, cada caja es un acierto o un fallo, y vuelven la precisión, la sensibilidad y la F1.' },
+    // ---- lección 6 ----
+    { de: 'perdida', a: 'impureza', etq: 'en un árbol que clasifica, es la', lado: 'izquierda', frase: 'En un árbol de clasificación, la pérdida que guía cada corte es la impureza: el índice de Gini o la entropía.' },
+    { de: 'metricaperdida', a: 'impureza', etq: 'Gini y entropía son pérdidas:', lado: 'arriba', dx: -75, frase: 'El Gini y la entropía son la pérdida con que un árbol elige sus cortes; la métrica con que se juzga al árbol se elige aparte.' },
+    { de: 'arbol', a: 'impureza', etq: 'elige cada corte con la', lado: 'izquierda', frase: 'Un árbol de clasificación elige cada corte con la impureza: busca la pregunta que deja grupos más puros.' },
+    { de: 'arbol', a: 'bagging', etq: 'tiene varianza alta; la baja el', frase: 'Un árbol tiene varianza alta: otra muestra da otro árbol. El bagging la baja promediando muchos árboles.' },
+    { de: 'bootstrap', a: 'bagging', etq: 'promediar árboles de muestras bootstrap es', frase: 'Promediar árboles hechos con muestras bootstrap es el bagging.' },
+    { de: 'bagging', a: 'bosque', etq: 'con un sorteo de variables, es el', frase: 'El bagging con un sorteo de variables en cada corte es el bosque aleatorio.' },
+    { de: 'bosque', a: 'importancia', etq: 'se lee con la', lado: 'derecha', frase: 'Un bosque no se lee como un árbol; se lee con la importancia de las variables, que mide cuánto ayudan a predecir, no si causan el resultado.' },
+    { de: 'arbol', a: 'boosting', etq: 'en serie, sobre los residuos:', lado: 'izquierda', frase: 'Árboles pequeños en serie, cada uno sobre los residuos del anterior, forman el boosting.' },
+    { de: 'arbol', a: 'poda', etq: 'si crece de más, se corrige al', frase: 'Si un árbol crece de más, memoriza; se corrige al podarlo con un precio por hoja.' }
   ]
 };

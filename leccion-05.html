@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="es" class="tema-tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Medir lo que importa · Lección 5</title>
+<meta name="description" content="Lección interactiva de métricas de desempeño: métrica y pérdida, matriz de confusión, la trampa de la exactitud, el umbral según el costo, F1, curva ROC, AUC e IoU, desde problemas peruanos hasta la fórmula.">
+<meta property="og:title" content="Medir lo que importa · Lección 5">
+<meta property="og:description" content="«Mi modelo acierta en el 82,6 % de los casos». ¿Es bueno? Un bono para trabajadores informales, la deserción universitaria y un diagnóstico de cáncer, laboratorio por laboratorio.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2308090c'/%3E%3Cpath d='M2 14 Q3 4 14 2' fill='none' stroke='%23a0f5e9' stroke-width='2'/%3E%3Cpath d='M2 14 L14 2' stroke='%23fff' stroke-width='1' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+
+<!-- KaTeX: dibuja las fórmulas matemáticas escritas entre \( \) y \[ \]. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+<!-- Estilos del curso y, encima, el tema editorial de esta lección (inspirado en MIT Technology Review). -->
+<link rel="stylesheet" href="recursos/estilos.css">
+<link rel="stylesheet" href="recursos/tema-tr.css">
+<!-- Tema guardado (claro u oscuro): se aplica antes de dibujar la página, para evitar un parpadeo. -->
+<script>try{var t=localStorage.getItem('aprendizaje-ml-tema');if(t)document.documentElement.setAttribute('data-tema',t);}catch(e){}</script>
+
+<!-- Estilos propios de esta lección: matriz de confusión, casillas de color y tabla de lo nuevo. -->
+<style>
+table.matriz { border-collapse: collapse; font-family: var(--letra-titulos); font-size: 0.88rem; width: 100%; }
+table.matriz th, table.matriz td { border: 1px solid var(--linea); padding: 8px 6px; text-align: center; vertical-align: middle; }
+table.matriz th { color: var(--tinta-suave); font-weight: 600; font-size: 0.74rem; font-family: var(--letra-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+table.matriz td b { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+table.matriz td small { display: block; color: var(--tinta-suave); font-size: 0.76rem; line-height: 1.3; }
+table.matriz td.bien { background: var(--bien-fondo); }
+table.matriz td.mal { background: var(--mal-fondo); }
+.casilla { display: inline-block; width: 0.8em; height: 0.8em; vertical-align: -0.05em; margin-right: 0.3em; border-radius: 1px; }
+.lab__dos--igual { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.nuevo { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 1.2em 0; border-top: 2px solid var(--tinta); }
+.nuevo > div { border-bottom: 1px solid var(--linea); padding: 12px 14px 12px 0; font-family: var(--letra-titulos); font-size: 0.92rem; line-height: 1.45; }
+.nuevo b.etq { display: block; font-family: var(--letra-mono); font-size: 0.72rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--acento); margin-bottom: 4px; }
+@media (max-width: 640px) { .nuevo { grid-template-columns: 1fr; } .lab__dos--igual { grid-template-columns: 1fr; } }
+#costo-matriz, #roc-matriz { min-width: 0; }
+.lab__lectura .katex { font-size: 1.02em; }
+#creditos a, #creditos code, #creditos em { overflow-wrap: anywhere; }
+</style>
+
+<!-- Herramientas compartidas, datos calculados en Python y laboratorios de esta lección. -->
+<script defer src="recursos/comun.js"></script>
+<script defer src="recursos/datos-leccion-05.js"></script>
+<script defer src="recursos/leccion-05.js"></script>
+</head>
+<body data-leccion="leccion-05">
+
+<!-- ============================================================
+     PROCESO 1: Barra superior
+     Insumo:    nombre del curso, partes de la lección
+     Resultado: barra fija con el índice, el contador de retos y el avance de lectura
+     ============================================================ -->
+<header class="barra">
+  <div class="barra__fila">
+    <a class="barra__curso" href="index.html">Aprendizaje de ML</a>
+    <nav class="barra__partes" aria-label="Partes de la lección">
+      <a href="#p0">Inicio</a>
+      <a href="#p1">1 · Métrica o pérdida</a>
+      <a href="#p2">2 · La matriz</a>
+      <a href="#p3">3 · La trampa</a>
+      <a href="#p4">4 · El costo</a>
+      <a href="#p5">5 · F1</a>
+      <a href="#p6">6 · ROC y AUC</a>
+      <a href="#p7">7 · Imágenes</a>
+      <a href="#p8">8 · El código</a>
+      <a href="#cierre">Cierre</a>
+      <a href="#ficha">Ficha</a>
+      <a href="#creditos">Créditos</a>
+    </nav>
+    <span class="barra__retos" id="contador-retos" title="Retos resueltos">0 retos</span>
+    <button class="barra__tema" id="boton-tema" type="button" title="Modo claro u oscuro" aria-label="Cambiar entre modo claro y oscuro">◐</button>
+  </div>
+  <div class="barra__avance" id="avance"></div>
+</header>
+
+<main>
+
+<!-- ============================================================
+     PROCESO 2: Portada y parte 0. El proyecto
+     Insumo:    la clase «Métricas de desempeño» y el modelo de empleo de la lección 2
+     Resultado: el problema real (un bono para trabajadores informales) y la pregunta de la lección
+     ============================================================ -->
+<section class="contenedor" id="p0">
+  <div class="portada">
+    <p class="portada__etiqueta">Lección 5 · Machine Learning para las Ciencias Sociales</p>
+    <h1>Medir lo que importa</h1>
+    <p class="portada__sub">«Mi modelo acierta en el 82,6 % de los casos». ¿Es bueno? Depende de cuántos casos positivos hay, de qué error cuesta más y de dónde pones el umbral. Esta lección rehace la clase de métricas desde problemas peruanos: un bono para trabajadores informales, la deserción universitaria, un diagnóstico de cáncer y una imagen satelital después de un huaico.</p>
+    <div class="portada__datos">
+      <span>Clase «Métricas de desempeño», 5 de diciembre de 2026</span>
+      <span>Prof. Pavel Coronado (PUCP · QLAB)</span>
+      <span>7 laboratorios y 14 retos</span>
+      <span>Lectura activa: 75 a 100 minutos</span>
+    </div>
+  </div>
+
+  <aside class="caja caja--autoria" aria-labelledby="titulo-autoria">
+    <p class="caja__titulo" id="titulo-autoria">Autoría y fuentes</p>
+    <p>Esta lección se basa en el material del <strong>prof. Pavel Coronado Castellanos</strong> para el curso «Introducción a Machine Learning para Ciencias Sociales» (Diplomatura de la Facultad de Ciencias Sociales, PUCP, 2026): sus diapositivas <em>Métricas de desempeño</em> (17 páginas) y el apéndice A de su libro <em>Machine Learning para las Ciencias Sociales. Con aplicaciones en Python</em> (Material de Enseñanza N.º 16, 2026). El ejemplo del cáncer es de la diapositiva 5. Las diapositivas 15 a 17 muestran resultados de <strong>Feng y otros (2024)</strong>.</p>
+    <p>Los modelos son los de la <strong>práctica dirigida 1</strong> del mismo curso (cuaderno 3 y base de empleo), que ya usaste en la <a href="leccion-02.html#p3">lección 2</a>. La lectura de apoyo es la sección 4.4.2 de James, Witten, Hastie, Tibshirani y Taylor, <em>An Introduction to Statistical Learning with Applications in Python</em> (ISLP). El método de la página sigue a <strong>Hans Freudenthal</strong>. El diseño se inspira en la paleta y la tipografía de <em>MIT Technology Review</em>; la página no tiene relación con esa revista.</p>
+    <p>Texto, laboratorios y código: <strong>Diego Sime con Claude Code</strong>, como material de estudio. Cada número se recalculó en Python. Los errores son nuestros, no del profesor ni de los autores citados. <a href="#creditos">Ver todos los créditos</a>.</p>
+  </aside>
+
+  <aside class="caja caja--metodo">
+    <p class="caja__titulo">Cómo está hecha esta página</p>
+    <p>Hans Freudenthal (1905–1990), matemático neerlandés, propuso que la matemática no se enseñe como un producto terminado. Para él, quien aprende debe <strong>reinventarla</strong>, guiado, a partir de situaciones reales. Su escuela se llama <em>educación matemática realista</em>. Treffers (1987) describió dos movimientos: la matematización <strong>horizontal</strong> va de la situación real al lenguaje matemático (una lista de aciertos y errores se vuelve una tabla de cuatro casillas); la <strong>vertical</strong> trabaja dentro de la matemática (la tabla se vuelve cocientes, y los cocientes, una curva y su área).</p>
+    <p>Por eso cada parte tiene el mismo orden: <strong>1)</strong> un problema concreto; <strong>2)</strong> un laboratorio donde pruebas tu propia respuesta; <strong>3)</strong> la idea recibe su nombre; <strong>4)</strong> al final, la fórmula, con cada símbolo explicado. Es la idea que usan plataformas como Brilliant: resolver antes de leer la definición.</p>
+  </aside>
+
+  <h2 style="margin-top:1.4em">El proyecto: un bono para trabajadores informales</h2>
+  <p>Imagina que trabajas en un programa social. El Estado quiere entregar un bono a los trabajadores <strong>informales</strong>, pero no tiene un registro de quién lo es. Un proveedor ofrece un modelo: con la edad, la educación, el sector y el tamaño de la empresa de cada persona, estima la probabilidad de que sea informal. Para probarlo, lo aplicas a <strong>2 714 trabajadores</strong> cuya situación ya conoces.</p>
+  <p>El proveedor dice: <strong>«El modelo acierta en el 82,6 % de los casos»</strong>. ¿Lo compras?</p>
+  <p>El problema no es inventado. En 2020, durante la pandemia, el Perú entregó bonos a millones de hogares, y el debate público giró alrededor de dos errores: personas que recibieron el bono sin necesitarlo y personas que lo necesitaban y no lo recibieron. En gestión pública, el primero se llama <strong>filtración</strong> y el segundo, <strong>subcobertura</strong>. Esta lección les pone números.</p>
+  <p class="nota-pie">Datos del curso: base de empleo de la práctica dirigida 1 (<code>empleo_informalidad_peru.csv</code>) y la regresión logística de la <a href="leccion-02.html#p3">lección 2, parte 3</a>, que estimaba la probabilidad de empleo formal. Aquí la clase positiva es «informal»: el puntaje es \(1 - P(\text{formal})\). El bono es un ejemplo para pensar, no un programa real.</p>
+
+  <aside class="caja caja--reto" data-reto="m1">
+    <p class="caja__titulo">Reto 0.1</p>
+    <p>Antes de seguir: ¿qué necesitas saber para juzgar ese 82,6 %?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Prueba un «modelo» que no mira ningún dato y dice que todos son informales. En esta base acierta en el 68,9 % de los casos. ¿Cuánto agrega el modelo sobre eso?">Nada más: 82,6 % ya es un número alto</button>
+      <button class="opcion" type="button" data-correcta>Cuántos informales hay, y qué tipo de error comete el modelo</button>
+      <button class="opcion" type="button" data-pista="El método importa, pero un buen método puede dar un mal modelo para tu problema. El 82,6 % no dice nada del método.">Qué algoritmo usó el proveedor</button>
+    </div>
+    <p class="respuesta">Correcto. El 68,9 % de los 2 714 trabajadores es informal. Un «modelo» que dice «todos son informales» acierta en el 68,9 % sin mirar ningún dato. Y no es lo mismo fallar dándole el bono a un formal que dejar fuera a un informal. Las partes 3 y 4 vuelven a este reto con números.</p>
+  </aside>
+
+  <h3>Lo que ya sabes y lo que suma esta lección</h3>
+  <p>En la <a href="leccion-02.html#demo-umbral">lección 2, laboratorio 5</a>, moviste un umbral y viste la matriz de confusión, la precisión, la sensibilidad y la F1. Esta lección no repite ese laboratorio: lo usa como punto de partida.</p>
+  <div class="nuevo">
+    <div><b class="etq">Parte 1 · Nuevo</b>Por qué el modelo se entrena con una <strong>pérdida</strong> y se juzga con una <strong>métrica</strong>.</div>
+    <div><b class="etq">Parte 2 · Repaso y nuevo</b>La matriz con el ejemplo de la clase, y la <strong>especificidad</strong>.</div>
+    <div><b class="etq">Parte 3 · Nuevo</b>Cómo la <strong>prevalencia</strong> infla la exactitud.</div>
+    <div><b class="etq">Parte 4 · Nuevo</b>El umbral que hace mínimo el <strong>costo</strong> de los errores.</div>
+    <div><b class="etq">Parte 5 · Nuevo</b>Por qué la F1 es una media <strong>armónica</strong>.</div>
+    <div><b class="etq">Parte 6 · Nuevo</b>La <strong>curva ROC</strong> y su área (AUC), sin elegir un umbral.</div>
+    <div><b class="etq">Parte 7 · Nuevo</b>El <strong>IoU</strong>: métricas para imágenes.</div>
+    <div><b class="etq">Parte 8 · Código</b>Todo en Python, con su equivalente en Excel.</div>
+  </div>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 0 · El proyecto">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Un porcentaje de aciertos solo no basta: compáralo con un «modelo» que no mira los datos.</li>
+      <li>En focalización hay dos errores: <strong>filtración</strong> (dar a quien no corresponde) y <strong>subcobertura</strong> (no dar a quien sí corresponde).</li>
+      <li>La <strong>clase positiva</strong> es la que buscas. En el bono, «informal».</li>
+    </ul>
+  </aside>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 3: Parte 1. Métrica o pérdida
+     Insumo:    una persona y la probabilidad que el modelo le da a lo que de verdad pasó
+     Resultado: la diferencia entre la pérdida (para entrenar) y la métrica (para juzgar)
+     ============================================================ -->
+<section class="parte" id="p1">
+<div class="contenedor">
+  <p class="parte__num">Parte 1 · Diapositiva 3</p>
+  <h2>Métrica o pérdida: dos números para dos trabajos</h2>
+  <p class="parte__pregunta">Si al final juzgas al modelo por cuántas veces acierta, ¿por qué no lo entrenas para acertar más veces?</p>
+
+  <p>Piensa en un examen de opción múltiple. La nota solo cuenta las respuestas correctas. Pero para estudiar te sirve más otra cosa: saber <em>cuán seguro</em> estabas en cada respuesta. Acertar con 51 % de seguridad, casi por suerte, no es lo mismo que acertar con 99 %. La nota no ve esa diferencia; tu repaso sí debe verla.</p>
+  <p>Un modelo vive la misma situación. El laboratorio muestra a una sola trabajadora informal. Mueve la probabilidad que el modelo le da a «informal», que es lo que de verdad pasó, y compara las dos curvas.</p>
+
+  <figure class="lab lab--ancho" id="demo-perdida">
+    <p class="lab__titulo">Laboratorio 1 · Una pérdida suave y una métrica a saltos</p>
+    <p class="lab__guia">Eje horizontal: la probabilidad que el modelo da a lo que de verdad pasó. La curva verde petróleo es la <strong>pérdida logarítmica</strong>. La escalera roja es el <strong>error de clasificación</strong> con umbral 0,5: vale 0 si acierta y 1 si falla. Mueve el control.</p>
+    <canvas id="perdida-lienzo" aria-label="Pérdida logarítmica y error de clasificación según la probabilidad asignada a la clase real"></canvas>
+    <div class="leyenda"><span style="--c:var(--g-serie1)">Pérdida logarítmica</span><span style="--c:var(--g-serie4)">Error de clasificación (0 o 1)</span><span style="--c:var(--g-serie2)">Tu probabilidad</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="perdida-p">Probabilidad de «informal» =</label><input type="range" id="perdida-p" min="0.02" max="0.99" step="0.01" value="0.6"><output id="perdida-p-out">0,60</output></div>
+    </div>
+    <p class="lab__lectura" id="perdida-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="m2">
+    <p class="caja__titulo">Reto 1.1</p>
+    <p>Lleva la probabilidad de 0,60 a 0,90. ¿Qué cambia?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira la escalera: con 0,60 y con 0,90 la trabajadora ya queda del lado correcto del umbral.">Las dos curvas bajan</button>
+      <button class="opcion" type="button" data-correcta>La pérdida baja de 0,51 a 0,11, pero el error de clasificación sigue en 0</button>
+      <button class="opcion" type="button" data-pista="La pérdida logarítmica cambia con cualquier movimiento de la probabilidad, por pequeño que sea.">Nada: el modelo ya acertaba</button>
+    </div>
+    <p class="respuesta">Correcto. \(-\ln 0{,}6 = 0{,}51\) y \(-\ln 0{,}9 = 0{,}11\). El error de clasificación no distingue un acierto inseguro de uno seguro. La pérdida sí, y por eso enseña más.</p>
+  </aside>
+
+  <h3>Por qué el modelo aprende con la pérdida</h3>
+  <p>En la <a href="leccion-01.html">lección 1</a> viste que el modelo ajusta sus parámetros con el <strong>descenso de gradiente</strong>: mira la pendiente de la pérdida y da un paso hacia abajo. La escalera del error de clasificación es plana casi en todas partes: su pendiente vale 0. Un modelo que mira esa pendiente no sabe hacia dónde moverse. La pérdida logarítmica, en cambio, es una curva suave: en cada punto dice hacia dónde bajar y cuánto.</p>
+  <p>Por eso hay dos números con dos trabajos. La diapositiva 3 los separa así:</p>
+  <ul>
+    <li><strong>Función de pérdida</strong> (<em>loss function</em>): la usa el algoritmo durante el entrenamiento, para elegir sus parámetros. Necesita ser suave.</li>
+    <li><strong>Métrica de desempeño</strong> (<em>performance metric</em>): la usas tú para juzgar al modelo y para decidir. Debe medir lo que te importa, aunque sea una escalera.</li>
+  </ul>
+  <p>Con el modelo del bono: la regresión logística eligió sus parámetros con la pérdida logarítmica de los datos de entrenamiento. En los 2 714 trabajadores de prueba, esa pérdida vale <strong>0,404</strong> en promedio y la exactitud es <strong>82,6 %</strong>. El primer número le sirvió al algoritmo; el segundo es el que le importa a la oficina del bono.</p>
+
+  <aside class="caja caja--reto" data-reto="m3">
+    <p class="caja__titulo">Reto 1.2</p>
+    <p>¿Por qué la regresión logística no se entrena minimizando directamente el error de clasificación?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Contar errores es muy barato. El problema está en la forma de la función, no en el tiempo de cálculo.">Porque contar errores tarda demasiado</button>
+      <button class="opcion" type="button" data-correcta>Porque es una escalera: su pendiente es 0 casi en todas partes y el descenso de gradiente no sabe hacia dónde ir</button>
+      <button class="opcion" type="button" data-pista="Python cuenta errores sin problema: lo hace accuracy_score. La dificultad es otra.">Porque Python no puede calcularlo</button>
+    </div>
+    <p class="respuesta">Correcto. Un cambio pequeño en los parámetros casi nunca cambia el número de errores, así que la pendiente es 0. La pérdida logarítmica cambia con cualquier ajuste y guía cada paso. Después del entrenamiento, juzgas con la métrica que importa.</p>
+  </aside>
+
+  <p>Un mismo número puede hacer los dos trabajos. La diapositiva 3 pone el error de clasificación, la entropía y el índice de Gini como funciones de pérdida: son las medidas que usan los <strong>árboles de decisión</strong> para elegir sus cortes, el tema de la <a href="leccion-06.html">lección 6</a>. El error de clasificación también es una métrica: es \(1 - \text{exactitud}\). Lo que define si un número es pérdida o métrica es el trabajo que hace.</p>
+
+  <p class="util">cuando leas un cuaderno, separa dos momentos: <code>.fit()</code> minimiza una pérdida; <code>accuracy_score</code>, <code>f1_score</code> o <code>roc_auc_score</code> juzgan al modelo ya entrenado. Si un modelo tiene buena pérdida y mala métrica, quizá optimizó algo que no te importa.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 1 · Métrica o pérdida">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li><strong>Pérdida</strong>: guía el entrenamiento; debe ser suave para el descenso de gradiente.</li>
+      <li><strong>Métrica</strong>: juzga al modelo para quien decide; puede ser una escalera.</li>
+      <li>La pérdida logarítmica castiga la poca seguridad en lo correcto: \(-\ln 0{,}9 = 0{,}11\); \(-\ln 0{,}6 = 0{,}51\).</li>
+      <li>Modelo del bono en prueba: pérdida 0,404; exactitud 82,6 %.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \ell_{\log}(y, \hat p) = -\big[\, y \ln \hat p + (1 - y)\ln(1 - \hat p) \,\big] \qquad\qquad \ell_{0\text{-}1}(y, \hat y) = \begin{cases} 0 & \text{si } \hat y = y \\ 1 & \text{si } \hat y \neq y \end{cases} \]</div>
+    <p class="lee">la pérdida logarítmica es el logaritmo, con signo menos, de la probabilidad que el modelo dio a lo que de verdad pasó. El error 0-1 solo dice si la decisión acertó.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td>\(y\)</td><td>«ye»</td><td>Lo que pasó: 1 si es informal, 0 si no.</td><td>\(y = 1\)</td></tr>
+        <tr><td>\(\hat p\)</td><td>«pe sombrero»</td><td>La probabilidad de «informal» que da el modelo.</td><td>0,6 o 0,9</td></tr>
+        <tr><td>\(\hat y\)</td><td>«ye sombrero»</td><td>La decisión: 1 si \(\hat p \ge 0{,}5\).</td><td>1 en los dos casos</td></tr>
+        <tr><td>\(\ell_{\log}\)</td><td>«pérdida logarítmica»</td><td>También se llama entropía cruzada (<em>log-loss</em>).</td><td>0,51 y 0,11</td></tr>
+        <tr><td>\(\ell_{0\text{-}1}\)</td><td>«pérdida cero-uno»</td><td>El error de clasificación de una persona.</td><td>0 y 0</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con \(y = 1\) y \(\hat p = 0{,}6\): \(\ell_{\log} = -\ln 0{,}6 = 0{,}511\). El promedio de \(\ell_{0\text{-}1}\) en un grupo es el error de clasificación, \(1 - \text{exactitud}\): en el modelo del bono, \(1 - 0{,}826 = 0{,}174\).</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Diapositiva 3: «Métricas de desempeño» (ejemplo: la exactitud) frente a «Funciones de pérdida» (ejemplos: porcentaje de error de clasificación, índice de entropía, Gini). En el libro del profesor, la función de pérdida se define en el capítulo 4 (p. 53), y el error de clasificación, Gini y la entropía aparecen en los árboles de clasificación (sección 5.3, p. 80). Una precisión, con respeto: la regresión logística que usaste en la práctica no minimiza ninguna de esas tres, sino la pérdida logarítmica.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 4: Parte 2. La matriz y sus cocientes
+     Insumo:    el ejemplo de la diapositiva 5 (VP = 25, FN = 5, FP = 5, VN = 65)
+     Resultado: qué casillas mira cada métrica; la especificidad
+     ============================================================ -->
+<section class="parte" id="p2">
+<div class="contenedor">
+  <p class="parte__num">Parte 2 · Diapositivas 4 a 9</p>
+  <h2>La matriz y sus cuatro cocientes</h2>
+  <p class="parte__pregunta">De 100 pacientes, ¿qué parte de los aciertos y de los errores mira cada métrica?</p>
+
+  <p>La clase usa un ejemplo de salud: un modelo revisa a <strong>100 pacientes</strong> y dice quién tiene cáncer. De verdad, 30 lo tienen. El modelo encuentra a 25 de ellos y deja pasar a 5. Además, marca como enfermos a 5 pacientes sanos. Los otros 65 sanos quedan bien. Esas cuatro cifras forman la <strong>matriz de confusión</strong> (<em>confusion matrix</em>).</p>
+  <p>Cada métrica es un cociente: divide los aciertos que le interesan entre un grupo de pacientes. La pregunta es <em>qué grupo</em>. Pulsa cada métrica y mira qué pacientes quedan encendidos.</p>
+
+  <figure class="lab lab--ancho" id="demo-pacientes">
+    <p class="lab__titulo">Laboratorio 2 · Cien pacientes, cuatro preguntas</p>
+    <p class="lab__guia">Cada cuadro es un paciente. El color dice en qué casilla cae. Al elegir una métrica, quedan encendidos los pacientes del <strong>denominador</strong> (el grupo que mira la métrica); los del <strong>numerador</strong> llevan un punto blanco.</p>
+    <div class="lab__controles" role="group" aria-label="Métrica" style="margin-top:0">
+      <button class="boton boton--hueco" type="button" data-metrica="exactitud" aria-pressed="true">Exactitud</button>
+      <button class="boton boton--hueco" type="button" data-metrica="precision" aria-pressed="false">Precisión</button>
+      <button class="boton boton--hueco" type="button" data-metrica="sensibilidad" aria-pressed="false">Sensibilidad</button>
+      <button class="boton boton--hueco" type="button" data-metrica="especificidad" aria-pressed="false">Especificidad</button>
+    </div>
+    <canvas id="pacientes-lienzo" aria-label="Cien pacientes coloreados por casilla de la matriz de confusión"></canvas>
+    <div class="leyenda" id="pacientes-leyenda"></div>
+    <div class="lab__controles" role="group" aria-label="Modelo">
+      <button class="boton boton--hueco" type="button" data-modelo="clase" aria-pressed="true">Modelo de la clase</button>
+      <button class="boton boton--hueco" type="button" data-modelo="nadie" aria-pressed="false">«Nadie tiene cáncer»</button>
+      <button class="boton boton--hueco" type="button" data-modelo="sesenta" aria-pressed="false">Marca a 60 pacientes</button>
+    </div>
+    <p class="lab__lectura" id="pacientes-lectura" aria-live="polite"></p>
+  </figure>
+
+  <p>La <strong>especificidad</strong> (<em>specificity</em>) es nueva respecto de la lección 2. Es la sensibilidad de los sanos: de los 70 sanos, ¿a cuántos dejó tranquilos? Aquí, 65 de 70: 0,929. Su complemento, \(1 - 0{,}929 = 0{,}071\), es la <strong>tasa de falsos positivos</strong> (<em>false positive rate</em>, TFP): la parte de los sanos que recibió una falsa alarma. La necesitarás en la parte 6.</p>
+
+  <aside class="caja caja--reto" data-reto="m4">
+    <p class="caja__titulo">Reto 2.1</p>
+    <p>El hospital prueba otro modelo: marca a 60 pacientes y encuentra a los 30 que tienen cáncer. Pulsa «Marca a 60 pacientes». ¿Qué pasa con las métricas?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Encontrar a todos sube una métrica, pero mira cuántos sanos recibieron una falsa alarma.">Todas mejoran: ya no se escapa ningún enfermo</button>
+      <button class="opcion" type="button" data-correcta>La sensibilidad sube a 1, pero la precisión cae a 0,5 y la exactitud baja a 0,70</button>
+      <button class="opcion" type="button" data-pista="Las métricas sí cambian: cambiaron las casillas de 30 pacientes.">Nada cambia: los enfermos son los mismos</button>
+    </div>
+    <p class="respuesta">Correcto. Ahora \(VP = 30\), \(FP = 30\), \(FN = 0\) y \(VN = 40\). La sensibilidad es \(30/30 = 1\), pero de los 60 marcados solo la mitad está enferma: precisión \(30/60 = 0{,}5\). La exactitud baja a \(70/100\), y la F1, a 0,667. Ningún número dice por sí solo cuál modelo conviene: depende del costo de cada error (parte 4).</p>
+  </aside>
+
+  <p class="util">cada métrica responde una pregunta distinta para alguien distinto. El paciente marcado pregunta por la <strong>precisión</strong> («¿de verdad estoy enfermo?»). El sistema de salud pregunta por la <strong>sensibilidad</strong> («¿a cuántos enfermos dejamos pasar?»). Quien está sano pregunta por la <strong>especificidad</strong> («¿me asustarán sin motivo?»).</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 2 · La matriz">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>La matriz de confusión no es una métrica: es el conteo de donde salen todas.</li>
+      <li>Cada métrica divide aciertos entre un grupo: todos (exactitud), los marcados (precisión), los enfermos (sensibilidad), los sanos (especificidad).</li>
+      <li>Ejemplo de la clase: exactitud 0,90; precisión y sensibilidad 0,833; especificidad 0,929.</li>
+      <li>Tasa de falsos positivos = \(1 -\) especificidad = \(5/70 = 0{,}071\).</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \text{Exactitud} = \frac{VP + VN}{VP + FP + FN + VN} \qquad \text{Precisión} = \frac{VP}{VP + FP} \qquad \text{Sensibilidad} = \frac{VP}{VP + FN} \]</div>
+    <div class="formula-grande">\[ \text{Especificidad} = \frac{VN}{VN + FP} \qquad \text{TFP} = \frac{FP}{FP + VN} = 1 - \text{Especificidad} \]</div>
+    <p class="lee">arriba, los aciertos que le interesan a la métrica; abajo, el grupo que mira. La precisión mira la columna de los marcados; la sensibilidad y la especificidad miran las filas de lo que de verdad pasó.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>En la clase</th><th>Qué significa</th><th>En el ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td>\(VP\)</td><td><em>TP</em>, true positive</td><td>Verdadero positivo: tiene cáncer y el modelo lo marca.</td><td>25</td></tr>
+        <tr><td>\(FN\)</td><td><em>FN</em>, false negative</td><td>Falso negativo: tiene cáncer y el modelo no lo marca. Error de tipo II.</td><td>5</td></tr>
+        <tr><td>\(FP\)</td><td><em>FP</em>, false positive</td><td>Falso positivo: está sano y el modelo lo marca. Error de tipo I.</td><td>5</td></tr>
+        <tr><td>\(VN\)</td><td><em>TN</em>, true negative</td><td>Verdadero negativo: está sano y el modelo no lo marca.</td><td>65</td></tr>
+        <tr><td>TFP</td><td><em>FPR</em>, false positive rate</td><td>Tasa de falsos positivos: falsas alarmas entre los sanos.</td><td>\(5/70 = 0{,}071\)</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los números de la clase: exactitud \(= \tfrac{25 + 65}{100} = 0{,}90\); precisión \(= \tfrac{25}{30} = 0{,}833\); sensibilidad \(= \tfrac{25}{30} = 0{,}833\); especificidad \(= \tfrac{65}{70} = 0{,}929\).</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Diapositivas 4 (la matriz: «no es una métrica de desempeño en sí misma»), 5 (el ejemplo del cáncer), 6 a 8 (exactitud, precisión y sensibilidad) y 9 (la figura de precisión y sensibilidad, con los errores de tipo I y II). Libro del profesor, apéndice A.2 (p. 201) y tabla A.3 (p. 202), que agrega la especificidad. ISLP, tablas 4.6 y 4.7 (p. 156). Una errata menor en la diapositiva 6: en la fórmula de la exactitud se lee «(TP)y y».</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 5: Parte 3. La trampa de la exactitud
+     Insumo:    sensibilidad y especificidad del ejemplo de la clase; deserción (cuaderno 3); ISLP, tabla 4.4
+     Resultado: la exactitud según la prevalencia y el clasificador nulo
+     ============================================================ -->
+<section class="parte" id="p3">
+<div class="contenedor">
+  <p class="parte__num">Parte 3 · Diapositiva 6</p>
+  <h2>La trampa de la exactitud</h2>
+  <p class="parte__pregunta">¿Puede un modelo que no encuentra a nadie tener 97 % de exactitud?</p>
+
+  <p>Sí, y ya lo viste. En la <a href="leccion-02.html#p3">lección 2</a>, el modelo de deserción del cuaderno 3 no marcó a ningún estudiante con el umbral 0,5. Su exactitud fue <strong>84,9 %</strong>: exactamente la proporción de estudiantes que no desertan. Es lo que obtiene el <strong>clasificador nulo</strong> (<em>null classifier</em>), que siempre responde la clase más común.</p>
+  <p>ISLP muestra el mismo fenómeno con más fuerza. En su base Default, solo el 3,33 % de 10 000 clientes deja de pagar su tarjeta. Un clasificador que dice «nadie dejará de pagar» acierta en el 96,67 %.</p>
+  <p>¿De qué depende la exactitud, entonces? El laboratorio fija la sensibilidad (0,833) y la especificidad (0,929) del modelo de la clase y cambia solo una cosa: qué parte de los pacientes tiene cáncer. Esa proporción se llama <strong>prevalencia</strong> (<em>prevalence</em>).</p>
+
+  <figure class="lab lab--ancho" id="demo-trampa">
+    <p class="lab__titulo">Laboratorio 3 · La misma calidad, distinta prevalencia</p>
+    <p class="lab__guia">El modelo es siempre el mismo: encuentra a 5 de cada 6 enfermos y da falsa alarma a 1 de cada 14 sanos. Baja la prevalencia y compara su exactitud con la del «nadie tiene cáncer». La línea punteada es la precisión del modelo.</p>
+    <canvas id="trampa-lienzo" aria-label="Exactitud del modelo y del clasificador nulo según la prevalencia"></canvas>
+    <div class="leyenda"><span style="--c:var(--g-serie1)">Exactitud del modelo</span><span style="--c:var(--g-serie4)">Exactitud de «nadie tiene cáncer»</span><span style="--c:var(--g-serie3)">Precisión del modelo (punteada)</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="trampa-pi">Prevalencia =</label><input type="range" id="trampa-pi" min="0.005" max="0.5" step="0.005" value="0.3"><output id="trampa-pi-out">30 %</output></div>
+    </div>
+    <p class="lab__lectura" id="trampa-lectura" aria-live="polite"></p>
+  </figure>
+
+  <p>La exactitud es un <strong>promedio ponderado</strong> de la sensibilidad y la especificidad. El peso de la sensibilidad es la prevalencia. Si hay pocos enfermos, la exactitud casi solo mira a los sanos: con 1 % de prevalencia, el modelo tiene 92,8 % de exactitud, y «nadie tiene cáncer», 99 %. Por debajo de <strong>7,9 %</strong> de prevalencia, el clasificador nulo le gana en exactitud a un modelo que sí encuentra enfermos.</p>
+
+  <aside class="caja caja--reto" data-reto="m5">
+    <p class="caja__titulo">Reto 3.1</p>
+    <p>En la base Default de ISLP, el modelo LDA tiene 97,25 % de exactitud. ¿Es un buen modelo para encontrar a quienes no pagarán?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Compáralo con el clasificador nulo, que dice «nadie dejará de pagar»: 96,67 %.">Sí: 97,25 % es casi perfecto</button>
+      <button class="opcion" type="button" data-correcta>Apenas mejora al clasificador nulo (96,67 %) y deja pasar a 3 de cada 4 morosos</button>
+      <button class="opcion" type="button" data-pista="La exactitud no dice nada de cuántos morosos encuentra. Mira la sensibilidad: 81 de 333.">No se puede saber sin más datos</button>
+    </div>
+    <p class="respuesta">Correcto. LDA encuentra a 81 de los 333 morosos: sensibilidad 24,3 %. Falla con 252, el 75,7 %. Su especificidad es 99,8 %, y como casi todos los clientes pagan, ese número domina la exactitud. ISLP lo dice así: para un banco que busca clientes de alto riesgo, perder a 3 de cada 4 «puede ser inaceptable» (p. 153).</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="m6">
+    <p class="caja__titulo">Reto 3.2</p>
+    <p>En el laboratorio, ¿por debajo de qué prevalencia «nadie tiene cáncer» le gana en exactitud al modelo de la clase?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Con 30 % el modelo gana con holgura (90 % frente a 70 %). Baja más el control.">Por debajo de 30 %</button>
+      <button class="opcion" type="button" data-pista="Con 15 % el modelo todavía gana. Busca el punto donde las dos líneas se cruzan.">Por debajo de 15 %</button>
+      <button class="opcion" type="button" data-correcta>Por debajo de 7,9 %</button>
+    </div>
+    <p class="respuesta">Correcto. Las dos líneas se cruzan donde \(\pi \cdot 0{,}833 + (1 - \pi) \cdot 0{,}929 = 1 - \pi\), es decir, en \(\pi = 0{,}079\). En un tamizaje real, la prevalencia suele ser mucho menor que 30 %. Por eso la exactitud casi nunca sirve para juzgar una prueba de tamizaje.</p>
+  </aside>
+
+  <p class="util">antes de reportar la exactitud, calcula la del clasificador nulo: la proporción de la clase más común. Si la diferencia es pequeña, el modelo casi no agrega. Mira además la sensibilidad y la precisión de la clase rara, como hacía la <a href="leccion-02.html#p3">lección 2</a> con tu proyecto del SIS.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 3 · La trampa">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Clasificador nulo: responde siempre la clase más común. Su exactitud es la proporción de esa clase.</li>
+      <li>Deserción: el modelo del cuaderno 3 es el nulo con 0,5 (84,9 %). Default: nulo 96,67 % frente a LDA 97,25 %.</li>
+      <li>Exactitud = promedio de sensibilidad y especificidad, con la prevalencia como peso.</li>
+      <li>La diapositiva lo advierte: la exactitud sirve «cuando las clases están balanceadas».</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \text{Exactitud} = \pi \cdot \text{Sensibilidad} + (1 - \pi) \cdot \text{Especificidad} \qquad \text{Exactitud}_{\text{nulo}} = \max(\pi,\ 1 - \pi) \]</div>
+    <p class="lee">la exactitud mezcla lo que el modelo hace con los enfermos y con los sanos, en la proporción en que existen. El nulo acierta con toda la clase más común.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td>\(\pi\)</td><td>«pi»</td><td>Prevalencia: proporción de positivos reales. Aquí no es 3,1416.</td><td>\(30/100 = 0{,}30\)</td></tr>
+        <tr><td>Sensibilidad</td><td></td><td>Aciertos entre los positivos.</td><td>0,833</td></tr>
+        <tr><td>Especificidad</td><td></td><td>Aciertos entre los negativos.</td><td>0,929</td></tr>
+        <tr><td>\(\max(a, b)\)</td><td>«el máximo de a y b»</td><td>El mayor de los dos números.</td><td>\(\max(0{,}3;\ 0{,}7) = 0{,}7\)</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con 30 %: \(0{,}3 \cdot 0{,}833 + 0{,}7 \cdot 0{,}929 = 0{,}90\), la exactitud de la diapositiva 6. Con 1 %: \(0{,}01 \cdot 0{,}833 + 0{,}99 \cdot 0{,}929 = 0{,}928\), mientras el nulo llega a \(0{,}99\).</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Diapositiva 6: la exactitud es «preferible cuando las clases están balanceadas». La tabla A.3 del libro (p. 202) dice lo mismo. ISLP explica el clasificador nulo y la base Default en las pp. 152–153 (tabla 4.4). Las cifras de deserción salen del cuaderno 3 de la práctica dirigida 1, celda 19 (exactitud 0,8488), recalculadas aquí.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 6: Parte 4. ¿Qué error cuesta más?
+     Insumo:    2 714 puntajes de «informal» y su clase real
+     Resultado: el umbral que hace mínimo el costo total; precisión frente a sensibilidad
+     ============================================================ -->
+<section class="parte" id="p4">
+<div class="contenedor">
+  <p class="parte__num">Parte 4 · Diapositivas 7 a 9</p>
+  <h2>¿Qué error cuesta más?</h2>
+  <p class="parte__pregunta">¿Es peor darle el bono a un trabajador formal o dejar sin bono a uno informal?</p>
+
+  <p>Vuelve al bono. Cada decisión del modelo cae en una de cuatro casillas, y dos de ellas son errores con nombre propio en gestión pública:</p>
+  <ul>
+    <li><strong>Falso positivo = filtración</strong>: un trabajador formal recibe el bono. Cuesta dinero público.</li>
+    <li><strong>Falso negativo = subcobertura</strong>: un trabajador informal se queda sin bono. Cuesta a una familia que lo necesitaba.</li>
+  </ul>
+  <p>La diapositiva 7 recomienda mirar la <strong>precisión</strong> cuando el falso positivo es caro, y la diapositiva 8, la <strong>sensibilidad</strong> cuando el falso negativo es caro («falla en detectar cáncer»). El libro del profesor da un ejemplo con la deserción: no detectar a un estudiante en riesgo puede costar más que darle una tutoría que no necesitaba (p. 201). En el laboratorio, tú pones el precio de cada error.</p>
+
+  <figure class="lab lab--ancho" id="demo-costo">
+    <p class="lab__titulo">Laboratorio 4 · Filtración o subcobertura</p>
+    <p class="lab__guia">Los 2 714 trabajadores de prueba y su probabilidad de ser informales. Elige cuánto pesa cada error (en puntos) y mueve el umbral. La curva es el costo total para cada umbral; el rombo marca el umbral más barato.</p>
+    <div class="lab__dos lab__dos--mapa" style="margin-top:4px">
+      <canvas id="costo-lienzo" aria-label="Costo total de los errores según el umbral"></canvas>
+      <div>
+        <table class="matriz" id="costo-matriz" aria-label="Matriz de confusión del bono"></table>
+        <p class="lab__lectura" id="costo-metricas" aria-live="polite" style="margin-top:8px"></p>
+      </div>
+    </div>
+    <div class="leyenda"><span style="--c:var(--g-serie1)">Costo total</span><span style="--c:var(--g-serie2)">Tu umbral</span><span style="--c:var(--g-serie3)">Umbral más barato</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="costo-fn">Costo de una subcobertura (FN):</label><input type="range" id="costo-fn" min="1" max="5" step="1" value="1"><output id="costo-fn-out">1</output></div>
+      <div class="lab__control"><label for="costo-fp">Costo de una filtración (FP):</label><input type="range" id="costo-fp" min="1" max="5" step="1" value="1"><output id="costo-fp-out">1</output></div>
+    </div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="costo-u">Umbral =</label><input type="range" id="costo-u" min="0.01" max="0.99" step="0.01" value="0.5"><output id="costo-u-out">0,50</output></div>
+      <button class="boton" type="button" id="costo-mejor">Ir al umbral más barato</button>
+    </div>
+    <p class="lab__lectura" id="costo-lectura" aria-live="polite"></p>
+    <p class="nota-pie">Los costos en puntos son una decisión de quien diseña el programa; no salen de los datos.</p>
+  </figure>
+
+  <p>Con los dos errores al mismo precio, el umbral más barato es <strong>0,50</strong>: 174 informales sin bono y 298 formales con bono. Si una subcobertura pesa 3 veces más que una filtración, el umbral baja a <strong>0,26</strong>: quedan 48 informales fuera, pero entran 497 formales; la sensibilidad sube a 0,974 y la precisión baja a 0,786. Si la filtración pesa 3 veces más, el umbral sube a <strong>0,67</strong>: precisión 0,890 y sensibilidad 0,821.</p>
+  <p>Hay una regla para adivinar ese umbral sin probar: marca a una persona si su probabilidad supera \(\tfrac{c_{FP}}{c_{FP} + c_{FN}}\). Con 3 a 1 da 0,25, muy cerca del 0,26 de los datos. Con 1 a 3 da 0,75, y los datos dicen 0,67: la regla supone que las probabilidades del modelo son exactas (<em>calibradas</em>), y este modelo lo es menos en la parte alta.</p>
+
+  <aside class="caja caja--reto" data-reto="m7">
+    <p class="caja__titulo">Reto 4.1</p>
+    <p>La oficina decide que dejar fuera a un informal es 3 veces peor que darle el bono a un formal. ¿Hacia dónde mueves el umbral, y qué pasa?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Un umbral más alto marca a menos personas. Eso aumenta la subcobertura, que ahora es el error caro.">Hacia arriba: así el bono llega solo a los más seguros</button>
+      <button class="opcion" type="button" data-correcta>Hacia abajo (unos 0,26): marcas a más gente; sube la sensibilidad y baja la precisión</button>
+      <button class="opcion" type="button" data-pista="El umbral 0,5 solo es el mejor cuando los dos errores cuestan lo mismo. Pon 3 y 1 en el laboratorio.">Lo dejas en 0,5: es el valor estándar</button>
+    </div>
+    <p class="respuesta">Correcto. Con 3 a 1, el umbral más barato es 0,26. La subcobertura baja de 174 a 48 personas, y la filtración sube de 298 a 497. La sensibilidad pasa de 0,907 a 0,974 y la precisión, de 0,851 a 0,786. El 0,5 de <code>predict</code> no es una ley: es la opción que supone errores de igual costo.</p>
+  </aside>
+
+  <aside class="caja caja--filosofia">
+    <p class="caja__titulo">Puente con la filosofía: el riesgo inductivo</p>
+    <p>El laboratorio obliga a poner dos precios. Los datos no los dan: son juicios de valor. Richard Rudner (1953) usó este mismo problema para sostener que «el científico, en cuanto científico, hace juicios de valor»: aceptar una hipótesis exige decidir cuánta evidencia basta, y eso depende de cuán grave sería equivocarse. Carl Hempel (1965) llamó a esto <strong>riesgo inductivo</strong>, y Heather Douglas (2000) mostró que esos valores entran también en decisiones técnicas, como dónde poner un umbral.</p>
+    <p>¿Por qué te importa? Porque en un programa social el umbral no es un detalle técnico que se deja al proveedor. Es una decisión sobre a quién se protege de qué error. Conviene que quede escrita, con los costos que se supusieron, y que alguien pueda rendir cuentas por ella.</p>
+  </aside>
+
+  <p class="util">en focalización, en tamizajes de salud o en auditorías, el modelo da probabilidades y la institución elige el umbral. Elegirlo bien exige poner precio a la filtración y a la subcobertura, y decirlo.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 4 · El costo">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Filtración = falso positivo; subcobertura = falso negativo.</li>
+      <li>Falso positivo caro → mira la precisión y sube el umbral. Falso negativo caro → mira la sensibilidad y baja el umbral.</li>
+      <li>Umbral aproximado: \(c_{FP}/(c_{FP} + c_{FN})\). Si la subcobertura cuesta 3 veces más, da 0,25 (los datos dicen 0,26).</li>
+      <li>Los costos son juicios de valor: escríbelos.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ C(u) = c_{FN}\cdot FN(u) + c_{FP}\cdot FP(u) \qquad\qquad \text{marcar si } \hat p > u^{*} = \frac{c_{FP}}{c_{FP} + c_{FN}} \]</div>
+    <p class="lee">el costo total suma cada error por su precio. Conviene marcar a una persona cuando el costo esperado de no marcarla, \(\hat p \cdot c_{FN}\), supera el de marcarla, \((1 - \hat p)\cdot c_{FP}\). Despejando \(\hat p\) sale \(u^*\).</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td>\(u\)</td><td>«u»</td><td>El umbral: se marca a quien tiene \(\hat p \ge u\).</td><td>0,50</td></tr>
+        <tr><td>\(c_{FN},\ c_{FP}\)</td><td>«ce sub efe ene», «ce sub efe pe»</td><td>Precio de una subcobertura y de una filtración.</td><td>3 y 1</td></tr>
+        <tr><td>\(FN(u),\ FP(u)\)</td><td>«efe ene de u»…</td><td>Número de cada error con el umbral \(u\).</td><td>48 y 497 con \(u = 0{,}26\)</td></tr>
+        <tr><td>\(C(u)\)</td><td>«ce de u»</td><td>Costo total con ese umbral.</td><td>\(3\cdot 48 + 497 = 641\)</td></tr>
+        <tr><td>\(u^{*}\)</td><td>«u estrella»</td><td>El umbral más barato, si las probabilidades están calibradas.</td><td>\(1/(1 + 3) = 0{,}25\)</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con 3 a 1 y \(u = 0{,}26\): \(C = 3 \cdot 48 + 1 \cdot 497 = 641\) puntos. Con \(u = 0{,}5\): \(C = 3 \cdot 174 + 298 = 820\). Bajar el umbral ahorra 179 puntos.</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Diapositivas 7 (precisión: «el costo de FP es alto»), 8 (sensibilidad, también llamada TPR o <em>recall</em>: «el costo de FN es alto») y 9 (figura de precisión y sensibilidad). Libro del profesor, p. 201: «la elección de la métrica adecuada depende de la estructura de costos del problema». La regla \(u^* = c_{FP}/(c_{FP} + c_{FN})\) es de la teoría de decisión (Elkan, 2001); no está en las diapositivas.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 7: Parte 5. F1: por qué una media armónica
+     Insumo:    pares (precisión, sensibilidad), algunos de los modelos reales
+     Resultado: la diferencia entre la media aritmética y la armónica
+     ============================================================ -->
+<section class="parte" id="p5">
+<div class="contenedor">
+  <p class="parte__num">Parte 5 · Diapositiva 10</p>
+  <h2>F1: por qué una media armónica</h2>
+  <p class="parte__pregunta">Si un modelo tiene precisión 1 y sensibilidad 0,02, ¿es un modelo «medio bueno»?</p>
+
+  <p>Empieza con un viaje. Vas de Lima a Chosica a 60 km/h y vuelves a 20 km/h por el tráfico. ¿Cuál fue tu velocidad media? No es 40. Si el tramo mide 60 km, la ida dura 1 hora y la vuelta, 3 horas: 120 km en 4 horas son <strong>30 km/h</strong>. La vuelta lenta pesa más porque dura más. Ese promedio se llama <strong>media armónica</strong>, y siempre queda cerca del número más bajo.</p>
+  <p>La F1 es la media armónica de la precisión y la sensibilidad. Lo que gana frente a la media aritmética: un modelo no puede esconder una métrica muy mala detrás de otra muy buena.</p>
+
+  <figure class="lab lab--ancho" id="demo-f1">
+    <p class="lab__titulo">Laboratorio 5 · Dos promedios para dos métricas</p>
+    <p class="lab__guia">Mueve la precisión y la sensibilidad, o elige un modelo de la lista. Compara las dos barras de abajo: la media aritmética y la F1.</p>
+    <div class="lab__controles" role="group" aria-label="Modelos de ejemplo" style="margin-top:0">
+      <button class="boton boton--hueco" type="button" data-par="real">Modelo del bono (0,5)</button>
+      <button class="boton boton--hueco" type="button" data-par="cauto">Muy cauto</button>
+      <button class="boton boton--hueco" type="button" data-par="desercion">«Todos desertan»</button>
+      <button class="boton boton--hueco" type="button" data-par="informal">«Todos son informales»</button>
+    </div>
+    <canvas id="f1-lienzo" aria-label="Barras de precisión, sensibilidad, media aritmética y F1"></canvas>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="f1-p">Precisión =</label><input type="range" id="f1-p" min="0.01" max="1" step="0.001" value="0.851"><output id="f1-p-out">0,851</output></div>
+      <div class="lab__control"><label for="f1-s">Sensibilidad =</label><input type="range" id="f1-s" min="0.01" max="1" step="0.001" value="0.907"><output id="f1-s-out">0,907</output></div>
+    </div>
+    <p class="lab__lectura" id="f1-lectura" aria-live="polite"></p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="m8">
+    <p class="caja__titulo">Reto 5.1</p>
+    <p>Un «modelo» marca a todos los estudiantes del cuaderno 3 como desertores. Su precisión es 0,151 y su sensibilidad, 1. ¿Cuánto valen la media aritmética y la F1?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="La media aritmética es (0,151 + 1)/2. La F1 se queda cerca del número más bajo.">Las dos valen 0,576</button>
+      <button class="opcion" type="button" data-correcta>Aritmética 0,576; F1 0,263</button>
+      <button class="opcion" type="button" data-pista="Ninguna de las dos medias puede valer 1 si una de las métricas es 0,151.">Las dos valen 1, porque encuentra a todos</button>
+    </div>
+    <p class="respuesta">Correcto. La media aritmética premia a un modelo que no mira los datos con un 0,576, más que «medio bueno». La F1, \(\tfrac{2 \cdot 0{,}151 \cdot 1}{0{,}151 + 1} = 0{,}263\), lo delata. Pulsa «Todos desertan» en el laboratorio.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="m9">
+    <p class="caja__titulo">Reto 5.2</p>
+    <p>En el bono, el «modelo» que marca a todos como informales tiene F1 = 0,816. El modelo de verdad tiene 0,878. ¿Por qué la F1 del primero es tan alta?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Marcar a todos no puede ser un buen modelo: no mira ningún dato. El problema está en la clase positiva.">Porque marcar a todos es una buena estrategia</button>
+      <button class="opcion" type="button" data-correcta>Porque la clase positiva es la mayoría (68,9 %): marcar a todos ya da una precisión alta</button>
+      <button class="opcion" type="button" data-pista="La F1 se calculó bien: 2 · 0,689 · 1 / 1,689 = 0,816.">Porque hay un error en el cálculo</button>
+    </div>
+    <p class="respuesta">Correcto. La precisión de «marcar a todos» es la prevalencia de la clase positiva. Con deserción (15,1 %) la F1 delata al modelo; con informalidad (68,9 %), no. Además, la F1 no mira los verdaderos negativos. Por eso conviene llamar «positiva» a la clase rara, o mirar también la curva ROC (parte 6).</p>
+  </aside>
+
+  <p class="util">la F1 resume en un número dos métricas que tiran en sentidos opuestos. Sirve para comparar modelos cuando la clase que buscas es rara, como la deserción o una enfermedad. No la uses sola cuando la clase positiva es la mayoría.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 5 · F1">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>F1 = media <strong>armónica</strong> de precisión y sensibilidad: queda cerca de la más baja.</li>
+      <li>Precisión 1 y sensibilidad 0,02: media aritmética 0,51; F1 0,039.</li>
+      <li>«Todos desertan»: F1 0,263. «Todos son informales»: F1 0,816. La F1 depende de qué clase es la positiva.</li>
+      <li>La F1 no usa los verdaderos negativos.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ F_1 = \frac{2}{\dfrac{1}{P} + \dfrac{1}{S}} = 2\cdot\frac{P \cdot S}{P + S} = \frac{2\,VP}{2\,VP + FP + FN} \]</div>
+    <p class="lee">la F1 promedia los inversos y vuelve a invertir. Un número muy pequeño tiene un inverso enorme, y por eso arrastra el resultado hacia abajo.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td>\(P\)</td><td>«pe»</td><td>Precisión.</td><td>0,851</td></tr>
+        <tr><td>\(S\)</td><td>«ese»</td><td>Sensibilidad.</td><td>0,907</td></tr>
+        <tr><td>\(F_1\)</td><td>«efe uno»</td><td>Media armónica de las dos.</td><td>0,878</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con el modelo del bono y umbral 0,5: \(F_1 = \tfrac{2 \cdot 1\,697}{2 \cdot 1\,697 + 298 + 174} = \tfrac{3\,394}{3\,866} = 0{,}878\). Con el viaje a Chosica: \(\tfrac{2}{1/60 + 1/20} = 30\) km/h.</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Diapositiva 10 y tabla A.3 del libro (p. 202). La medida F viene de la recuperación de información (van Rijsbergen, 1979). Dos erratas menores en la diapositiva: «media harmónica» (es «armónica») y «verdadores» («verdaderos»). Un matiz, con respeto: la diapositiva dice que, como en datos reales las clases suelen estar desbalanceadas, la F1 «es normalmente una de las mejores medidas». Eso vale cuando la clase positiva es la rara; el reto 5.2 muestra el caso contrario.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 8: Parte 6. La curva ROC y el AUC
+     Insumo:    puntajes y clases reales de dos modelos (informalidad y deserción)
+     Resultado: la curva ROC, el AUC y su lectura como un sorteo de pares
+     ============================================================ -->
+<section class="parte" id="p6">
+<div class="contenedor">
+  <p class="parte__num">Parte 6 · Diapositivas 11 y 12</p>
+  <h2>La curva ROC y el área bajo la curva</h2>
+  <p class="parte__pregunta">¿Cómo comparas dos modelos sin elegir antes un umbral?</p>
+
+  <p>Empieza en la Segunda Guerra Mundial. Un operador de radar mira una pantalla con manchas. Algunas son aviones enemigos; otras, ruido. Si da la alarma con cualquier mancha, no deja pasar ningún avión, pero vive en falsas alarmas. Si espera manchas muy claras, casi no se equivoca, pero algunos aviones pasan. Los ingenieros dibujaron, para cada nivel de exigencia, cuántos aviones detectaba el receptor y cuántas falsas alarmas daba. Ese dibujo se llamó <strong>característica operativa del receptor</strong>: en inglés, <em>receiver operating characteristic</em>, ROC.</p>
+  <p>Un modelo de clasificación es ese operador. Cada umbral da un par de números: la <strong>tasa de verdaderos positivos</strong> (TVP, que es la sensibilidad) y la <strong>tasa de falsos positivos</strong> (TFP). Si recorres todos los umbrales, los pares forman una curva.</p>
+
+  <figure class="lab lab--ancho" id="demo-roc">
+    <p class="lab__titulo">Laboratorio 6 · Barre el umbral y dibuja la curva</p>
+    <p class="lab__guia">Izquierda: los puntajes del modelo, separados por lo que de verdad pasó. Derecha: la curva ROC. Mueve el umbral y mira cómo el punto naranja recorre la curva. Después sortea pares: un positivo y un negativo al azar.</p>
+    <div class="lab__controles" role="group" aria-label="Modelo" style="margin-top:0">
+      <button class="boton boton--hueco" type="button" data-base="informal" aria-pressed="true">Bono: informal (2 714)</button>
+      <button class="boton boton--hueco" type="button" data-base="desercion" aria-pressed="false">Deserción (3 671)</button>
+    </div>
+    <div class="lab__dos lab__dos--igual" style="margin-top:10px">
+      <canvas id="roc-hist" aria-label="Puntajes del modelo por clase real, con el umbral"></canvas>
+      <canvas id="roc-curva" aria-label="Curva ROC del modelo, con el punto del umbral y la diagonal del azar"></canvas>
+    </div>
+    <div class="leyenda" id="roc-leyenda"></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="roc-u">Umbral =</label><input type="range" id="roc-u" min="0" max="1" step="0.01" value="0.5"><output id="roc-u-out">0,50</output></div>
+    </div>
+    <p class="lab__lectura" id="roc-lectura" aria-live="polite"></p>
+    <div class="lab__controles">
+      <button class="boton" type="button" id="roc-par1">Sortea 1 par</button>
+      <button class="boton boton--hueco" type="button" id="roc-par500">Sortea 500 pares</button>
+      <button class="boton boton--hueco" type="button" id="roc-reiniciar">Reiniciar el conteo</button>
+    </div>
+    <p class="lab__lectura" id="roc-sorteo" aria-live="polite"></p>
+  </figure>
+
+  <h3>El área bajo la curva: un número para todos los umbrales</h3>
+  <p>La curva de un modelo perfecto sube recta hasta la esquina de arriba a la izquierda: encuentra a todos sin ninguna falsa alarma. La diagonal es el azar: un modelo que sortea sus decisiones gana tantos verdaderos positivos como falsos positivos. El <strong>área bajo la curva</strong> (<em>area under the curve</em>, AUC) resume la curva en un número: 1 para el modelo perfecto, 0,5 para el azar.</p>
+  <p>El AUC tiene una lectura más concreta. Sortea un trabajador informal y uno formal. El AUC es la probabilidad de que el modelo le dé más puntaje al informal (Hanley y McNeil, 1982). En el bono, <strong>0,872</strong>: el modelo ordena bien 87 de cada 100 pares. En deserción, <strong>0,493</strong>: como una moneda. El botón «Sortea 500 pares» lo comprueba.</p>
+
+  <aside class="caja caja--reto" data-reto="m10">
+    <p class="caja__titulo">Reto 6.1</p>
+    <p>El AUC del modelo de deserción es 0,493. ¿Qué significa?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="El AUC no cuenta aciertos con un umbral: compara pares de estudiantes.">Que el modelo acierta con el 49,3 % de los estudiantes</button>
+      <button class="opcion" type="button" data-correcta>Que, en un par al azar, el desertor recibe más puntaje que el no desertor en 49 de cada 100 sorteos: como una moneda</button>
+      <button class="opcion" type="button" data-pista="Un AUC cercano a 0,5 no es «la mitad de bueno»: es igual al azar.">Que el modelo es medio bueno</button>
+    </div>
+    <p class="respuesta">Correcto. La curva de deserción se pega a la diagonal. Ningún umbral la salva: el umbral elige un punto de la curva, pero no crea señal. Compara con la exactitud del mismo modelo (84,9 %): la exactitud no veía el problema; el AUC sí.</p>
+  </aside>
+
+  <p>Una ventaja más: el AUC no depende de qué clase llames positiva ni de la prevalencia. Si cambias «informal» por «formal», el AUC sigue en 0,872. La F1 no tenía esa propiedad (reto 5.2). Una limitación: el AUC mira todos los umbrales, pero tú usarás uno solo. Para elegirlo, vuelve a los costos de la parte 4.</p>
+
+  <p class="util">el AUC compara modelos antes de elegir un umbral, y no se deja engañar por una clase rara. ISLP reporta 0,95 para el modelo LDA de la base Default (p. 155); el libro del profesor muestra una curva con AUC de 0,90 (p. 203).</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 6 · ROC y AUC">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Curva ROC: un punto (TFP; TVP) por cada umbral. Umbral 0 → (1; 1); umbral muy alto → (0; 0).</li>
+      <li>La diagonal es el azar. Arriba a la izquierda está el modelo perfecto.</li>
+      <li>AUC = probabilidad de que un positivo al azar tenga más puntaje que un negativo al azar.</li>
+      <li>Bono: AUC 0,872. Deserción: 0,493 (una moneda), aunque su exactitud sea 84,9 %.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \text{TVP}(u) = \frac{VP(u)}{VP(u) + FN(u)} \qquad \text{TFP}(u) = \frac{FP(u)}{FP(u) + VN(u)} \qquad \text{AUC} = P\big(s^{+} > s^{-}\big) + \tfrac{1}{2}\,P\big(s^{+} = s^{-}\big) \]</div>
+    <p class="lee">para cada umbral, mide qué parte de los positivos encuentras y qué parte de los negativos alarmas. El área bajo esa curva es la probabilidad de que un positivo al azar supere a un negativo al azar; un empate vale medio punto.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td>TVP</td><td>«tasa de verdaderos positivos»</td><td>Sensibilidad (<em>TPR</em>, <em>recall</em>).</td><td>0,907 con \(u = 0{,}5\)</td></tr>
+        <tr><td>TFP</td><td>«tasa de falsos positivos»</td><td>\(1 -\) especificidad (<em>FPR</em>).</td><td>0,353 con \(u = 0{,}5\)</td></tr>
+        <tr><td>\(s^{+},\ s^{-}\)</td><td>«ese más», «ese menos»</td><td>Puntaje de un positivo y de un negativo sorteados al azar.</td><td>Un informal y un formal</td></tr>
+        <tr><td>AUC</td><td>«área bajo la curva»</td><td>Área bajo la curva ROC, entre 0 y 1.</td><td>0,872</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los cinco estudiantes de la tabla A.1 del libro: desertores con 0,85, 0,45 y 0,78; no desertores con 0,12 y 0,60. Hay \(3 \times 2 = 6\) pares, y el desertor gana en 5 (solo pierde 0,45 frente a 0,60): \(\text{AUC} = 5/6 = 0{,}833\).</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Diapositivas 11 (origen en el radar, TPR frente a FPR y el AUC) y 12 (la figura con el clasificador perfecto, «mejor», «peor» y la diagonal del azar). Libro del profesor, apéndice A.3 (pp. 202–203). ISLP, figura 4.8 (p. 155): «el nombre ROC es histórico y viene de la teoría de las comunicaciones». Tres erratas en la diapositiva 11, dichas con respeto: «Fuer desarrollada» (es «Fue»); «Receiver Operator Characteristics» (es <em>Receiver Operating Characteristic</em>); y el título «Receiver Operating Curve»: la C de ROC es de <em>Characteristic</em>, y la curva es la «curva ROC».</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 9: Parte 7. Imágenes: el IoU
+     Insumo:    dos cajas sobre una imagen esquemática (inventada); mIoU de Feng y otros (2024)
+     Resultado: cómo se mide el acierto de una caja y de una segmentación
+     ============================================================ -->
+<section class="parte" id="p7">
+<div class="contenedor">
+  <p class="parte__num">Parte 7 · Diapositivas 13 a 17</p>
+  <h2>Imágenes: cuánto se superponen dos cajas</h2>
+  <p class="parte__pregunta">Si un modelo dibuja una caja alrededor de una zona afectada por un huaico, ¿cuándo cuenta como acierto?</p>
+
+  <p>Después de un huaico, las imágenes satelitales ayudan a ubicar las zonas afectadas. Un modelo de detección no responde «sí» o «no»: dibuja una <strong>caja</strong>. Una especialista dibujó antes la caja correcta, la <strong>verdad de terreno</strong> (<em>ground truth</em>). ¿Cómo comparas dos cajas? Las cuatro casillas de la matriz no sirven: aquí el acierto es una cuestión de grado.</p>
+  <p>La idea de la diapositiva 13 es simple: el área que las dos cajas comparten, dividida entre el área que cubren juntas. Se llama <strong>intersección sobre unión</strong> (<em>intersection over union</em>, IoU).</p>
+
+  <figure class="lab lab--ancho" id="demo-iou">
+    <p class="lab__titulo">Laboratorio 7 · Arrastra la caja del modelo</p>
+    <p class="lab__guia">La caja negra punteada es la verdad de terreno. La caja naranja es la del modelo: arrástrala desde el centro para moverla, o desde su esquina de abajo a la derecha para cambiar su tamaño. La cuadrícula mide en cuadros.</p>
+    <canvas id="iou-lienzo" aria-label="Imagen esquemática con la caja verdadera y la caja del modelo"></canvas>
+    <div class="leyenda"><span style="--c:var(--g-serie3)">Verdad de terreno</span><span style="--c:var(--g-serie2)">Caja del modelo</span><span style="--c:var(--g-serie1)">Área común</span></div>
+    <div class="lab__controles" role="group" aria-label="Cajas de ejemplo">
+      <button class="boton boton--hueco" type="button" data-caja="inicial">Volver al inicio</button>
+      <button class="boton boton--hueco" type="button" data-caja="medio">Corrida medio ancho</button>
+      <button class="boton boton--hueco" type="button" data-caja="doble">El doble de grande</button>
+      <button class="boton boton--hueco" type="button" data-caja="igual">Igual a la verdad</button>
+    </div>
+    <p class="lab__lectura" id="iou-lectura" aria-live="polite"></p>
+    <p class="nota-pie">Imagen esquemática, inventada para el ejemplo: no es una imagen satelital real.</p>
+  </figure>
+
+  <p>El IoU es exigente. Una caja del mismo tamaño, corrida apenas un tercio de su ancho, ya baja a 0,5. Corrida medio ancho, baja a 0,33. Una caja el doble de grande que contiene toda la zona también da 0,5: el IoU castiga por igual lo que falta y lo que sobra. Muchos concursos de detección cuentan una caja como acierto si su IoU es <strong>0,5 o más</strong> (Everingham y otros, 2010). Con esa regla, cada caja vuelve a ser un sí o un no, y regresan la precisión y la sensibilidad.</p>
+
+  <aside class="caja caja--reto" data-reto="m11">
+    <p class="caja__titulo">Reto 7.1</p>
+    <p>La caja del modelo tiene el mismo tamaño que la verdadera, pero está corrida la mitad de su ancho. ¿Cuánto vale el IoU?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="La mitad de la caja coincide, pero el denominador no es una caja: es todo lo que cubren las dos juntas.">0,5: la mitad coincide</button>
+      <button class="opcion" type="button" data-correcta>\(1/3\): el área común es media caja y la unión, una caja y media</button>
+      <button class="opcion" type="button" data-pista="El área común no es cero: las dos cajas comparten media caja.">0: no es la misma caja</button>
+    </div>
+    <p class="respuesta">Correcto. Con cajas de 6 × 6 cuadros corridas 3: área común \(3 \times 6 = 18\); unión \(36 + 36 - 18 = 54\); IoU \(= 18/54 = 1/3\). Pulsa «Corrida medio ancho» para verlo.</p>
+  </aside>
+
+  <h3>De las cajas a los píxeles: el mIoU</h3>
+  <p>La diapositiva 16 va un paso más allá. Feng y otros (2024) no dibujan cajas: clasifican <strong>cada píxel</strong> de imágenes Landsat en tres clases: suelo congelado, en deshielo y otros. Esto se llama <strong>segmentación semántica</strong>. Para cada clase, el IoU compara el conjunto de píxeles que el modelo asigna a esa clase con el conjunto verdadero. El <strong>mIoU</strong> (<em>mean IoU</em>) es el promedio de los IoU de las clases. La diapositiva 17 compara cuatro modelos.</p>
+
+  <figure class="lab" id="fig-miou">
+    <p class="lab__titulo">Figura · El mIoU de cuatro modelos (Feng y otros, 2024)</p>
+    <p class="lab__guia">Los mismos cuatro números con dos ejes. Cambia el eje y mira cómo cambia la impresión.</p>
+    <div class="lab__controles" role="group" aria-label="Eje vertical" style="margin-top:0">
+      <button class="boton boton--hueco" type="button" data-eje="cero" aria-pressed="true">Eje desde 0</button>
+      <button class="boton boton--hueco" type="button" data-eje="recorte" aria-pressed="false">Eje desde 0,60</button>
+    </div>
+    <canvas id="miou-lienzo" aria-label="Barras del mIoU de ResNet34, ResNet18, TMS y TML"></canvas>
+    <p class="lab__lectura" id="miou-lectura" aria-live="polite"></p>
+    <p class="nota-pie">Valores leídos de la diapositiva 17 (figura de Feng y otros, 2024, panel g), ampliada a 220 ppp.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="m12">
+    <p class="caja__titulo">Reto 7.2</p>
+    <p>En la diapositiva 17, la barra de ResNet34 se ve mucho más alta que la de ResNet18. ¿Cuánto mayor es su mIoU?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Lee las etiquetas, no las alturas: 0,6412 y 0,6106.">Casi el doble</button>
+      <button class="opcion" type="button" data-correcta>Un 5 %: 0,6412 frente a 0,6106</button>
+      <button class="opcion" type="button" data-pista="Sí hay diferencia: 0,0306 puntos de mIoU.">Son iguales</button>
+    </div>
+    <p class="respuesta">Correcto. \(0{,}6412 / 0{,}6106 = 1{,}050\). En la figura original, la barra de ResNet34 mide unas 1,6 veces la de ResNet18, porque el eje no empieza en cero. Además, TMS (0,6217) y TML (0,6241) se dibujan casi a la altura de ResNet18: las barras no siguen una misma escala. Knaflic (2015, pp. 50–52) lo resume así: las barras deben empezar en cero.</p>
+  </aside>
+
+  <p class="util">el IoU lleva la idea de «acierto» a problemas donde la respuesta es una forma: tumores en una tomografía, viviendas en una imagen satelital, cultivos o zonas inundadas. Con un umbral de IoU, vuelves a la matriz de confusión.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 7 · Imágenes">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>IoU = área común / área de la unión. Entre 0 (no se tocan) y 1 (iguales).</li>
+      <li>Corrida medio ancho: 1/3. El doble de grande y la contiene: 0,5.</li>
+      <li>Regla habitual: una caja con IoU ≥ 0,5 cuenta como acierto.</li>
+      <li>mIoU: promedio del IoU por clase de píxeles. Feng y otros: de 0,6106 a 0,6412.</li>
+      <li>Lee las etiquetas: un eje que no empieza en cero exagera las diferencias.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \text{IoU}(A, B) = \frac{|A \cap B|}{|A \cup B|} = \frac{|A \cap B|}{|A| + |B| - |A \cap B|} \qquad\qquad \text{mIoU} = \frac{1}{K}\sum_{k=1}^{K} \text{IoU}_k \]</div>
+    <p class="lee">el área común entre el área total cubierta. Para la unión, sumas las dos áreas y restas la común, que contaste dos veces.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td>\(A,\ B\)</td><td>«a», «be»</td><td>La caja verdadera y la del modelo (o dos conjuntos de píxeles).</td><td>6 × 6 y 7 × 6 cuadros</td></tr>
+        <tr><td>\(|A|\)</td><td>«el área de a»</td><td>Número de cuadros o píxeles.</td><td>36 y 42</td></tr>
+        <tr><td>\(A \cap B\)</td><td>«a intersección be»</td><td>Lo que comparten.</td><td>\(4 \times 5 = 20\)</td></tr>
+        <tr><td>\(A \cup B\)</td><td>«a unión be»</td><td>Lo que cubren juntas.</td><td>\(36 + 42 - 20 = 58\)</td></tr>
+        <tr><td>\(K\)</td><td>«ka»</td><td>Número de clases de píxeles.</td><td>3 en Feng y otros</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con las cajas del inicio del laboratorio: \(\text{IoU} = \tfrac{20}{58} = 0{,}345\). No llega a 0,5: con la regla habitual, sería un fallo.</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>Diapositivas 13 (la fórmula), 14 (la caja de verdad de terreno sobre una foto), 15 a 17 (la aplicación). La diapositiva 15 muestra la portada del artículo y dice «Referencia aquí», sin la referencia: es Feng, Dai, Chai, Su, Zhang y Xiao (2024), en los créditos. Dos detalles, con respeto: en las diapositivas 13 a 17, la barra lateral sigue marcando la sección «Receiver Operating Curve (ROC)»; y la figura de la diapositiva 17, tomada del artículo, no empieza en cero ni mantiene una escala (reto 7.2).</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 10: Parte 8. El código, proceso por proceso
+     Insumo:    puntajes y clases reales de la base de empleo
+     Resultado: mapa de procesos, bloques con su cambio y traducción Python ↔ idea ↔ Excel
+     ============================================================ -->
+<section class="parte" id="p8">
+<div class="contenedor">
+  <p class="parte__num">Parte 8</p>
+  <h2>El código, proceso por proceso</h2>
+  <p class="parte__pregunta">¿Qué le hace cada función a los datos, y qué tendrías que hacer en Excel para lograr lo mismo?</p>
+
+  <p>La clase de métricas no tuvo cuaderno. El código de esta parte sigue al cuaderno 3 de la práctica dirigida 1 (<a href="leccion-02.html#p3">lección 2</a>) y a las funciones que usa el laboratorio 5.9 del libro del profesor (pp. 97–105). Empieza donde terminó la lección 2: con una probabilidad por trabajador.</p>
+
+  <h3>8.1 El mapa de procesos</h3>
+  <div class="tabla-desliza">
+  <table class="datos mapa-procesos">
+    <thead><tr><th>N.º</th><th>Proceso</th><th>Insumo</th><th>Método</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Elegir la clase positiva</td><td>\(P(\text{formal})\) y formal = 1, de la lección 2</td><td>Restar de 1</td><td><code>puntaje</code> = \(P(\text{informal})\); <code>informal</code> = 0/1</td></tr>
+      <tr><td>2</td><td>Decidir con un umbral</td><td>2 714 puntajes</td><td><code>(puntaje &gt;= 0.5).astype(int)</code></td><td>2 714 decisiones 0/1</td></tr>
+      <tr><td>3</td><td>Contar las cuatro casillas</td><td>Clase real y decisión</td><td><code>confusion_matrix</code></td><td>Matriz de 2 × 2</td></tr>
+      <tr><td>4</td><td>Calcular las métricas</td><td>Clase real y decisión</td><td><code>accuracy_score</code>, <code>precision_score</code>, <code>recall_score</code>, <code>f1_score</code></td><td>Cuatro números</td></tr>
+      <tr><td>5</td><td>Elegir el umbral por costo</td><td>Puntajes, clase real y dos precios</td><td>Un bucle por 99 umbrales</td><td>El umbral más barato</td></tr>
+      <tr><td>6</td><td>Barrer todos los umbrales</td><td>Clase real y puntaje</td><td><code>roc_curve</code></td><td>1 083 pares (TFP; TVP)</td></tr>
+      <tr><td>7</td><td>Resumir la curva</td><td>Clase real y puntaje</td><td><code>roc_auc_score</code></td><td>AUC = 0,872</td></tr>
+      <tr><td>8</td><td>Medir dos cajas</td><td>Coordenadas de dos cajas</td><td>Función propia <code>iou</code></td><td>Un número entre 0 y 1</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>8.2 Los bloques, con su cambio</h3>
+<pre class="codigo" data-lenguaje="Python"><span class="com"># --- Paquetes ---</span>
+<span class="com"># numpy: cálculo con vectores (ya instalado con Anaconda; se carga en cada sesión)</span>
+<span class="clave">import</span> numpy <span class="clave">as</span> np
+<span class="com"># scikit-learn: las métricas de esta lección</span>
+<span class="clave">from</span> sklearn.metrics <span class="clave">import</span> (confusion_matrix, accuracy_score, precision_score,
+                             recall_score, f1_score, roc_curve, roc_auc_score)
+
+<span class="com"># PROCESO 1: la clase positiva es «informal»</span>
+<span class="com">#   Antes: prob_formal = [0,93; 0,08; …] y formal = [1; 0; …]</span>
+<span class="com">#   Después: puntaje = [0,07; 0,92; …] e informal = [0; 1; …]  (2 714 valores cada uno)</span>
+puntaje = <span class="num">1</span> - prob_formal
+informal = <span class="num">1</span> - formal
+
+<span class="com"># PROCESO 2: de probabilidad a decisión. Como predict(), pero con el umbral que tú eliges</span>
+<span class="com">#   Antes: 2 714 números entre 0 y 1 | Después: 2 714 ceros y unos (1 = recibe el bono)</span>
+decision = (puntaje &gt;= <span class="num">0.5</span>).astype(int)
+
+<span class="com"># PROCESO 3: la matriz. Filas = lo real; columnas = la decisión; la clase 0 va PRIMERO</span>
+<span class="com">#   Antes: dos columnas de 2 714 | Después: [[545, 298], [174, 1697]] = [[VN, FP], [FN, VP]]</span>
+matriz = confusion_matrix(informal, decision)
+
+<span class="com"># PROCESO 4: cuatro métricas (no cambian los datos: los resumen)</span>
+accuracy_score(informal, decision)    <span class="com"># 0,826  (VP + VN) / n</span>
+precision_score(informal, decision)   <span class="com"># 0,851  VP / (VP + FP)</span>
+recall_score(informal, decision)      <span class="com"># 0,907  VP / (VP + FN): la sensibilidad</span>
+f1_score(informal, decision)          <span class="com"># 0,878  media armónica de las dos</span></pre>
+
+  <div class="antes-despues">
+    <div><b>Antes</b><br>puntaje = 0,62 · informal = 1</div><span>→</span>
+    <div><b>Después</b><br>decision = 1 · casilla VP (abajo a la derecha en scikit-learn)</div>
+  </div>
+
+<pre class="codigo" data-lenguaje="Python"><span class="com"># PROCESO 5: el umbral más barato. c_fn y c_fp son decisiones de la oficina, no datos</span>
+<span class="com">#   Antes: 2 714 puntajes | Después: un costo por cada umbral de 0,01 a 0,99; nos quedamos con el menor</span>
+c_fn, c_fp = <span class="num">3</span>, <span class="num">1</span>
+umbrales = np.round(np.arange(<span class="num">0.01</span>, <span class="num">1.0</span>, <span class="num">0.01</span>), <span class="num">2</span>)
+costos = []
+<span class="clave">for</span> u <span class="clave">in</span> umbrales:
+    d = puntaje &gt;= u
+    fn = np.sum(~d &amp; (informal == <span class="num">1</span>))     <span class="com"># informales sin bono</span>
+    fp = np.sum(d &amp; (informal == <span class="num">0</span>))      <span class="com"># formales con bono</span>
+    costos.append(c_fn * fn + c_fp * fp)
+umbrales[np.argmin(costos)]               <span class="com"># 0,26 (la regla c_fp / (c_fp + c_fn) da 0,25)</span>
+
+<span class="com"># PROCESO 6: la curva ROC. Recibe el PUNTAJE, no la decisión</span>
+<span class="com">#   Antes: 2 714 puntajes | Después: 1 083 umbrales con su TFP y su TVP</span>
+tfp, tvp, umbrales_roc = roc_curve(informal, puntaje)
+
+<span class="com"># PROCESO 7: el área bajo la curva</span>
+roc_auc_score(informal, puntaje)          <span class="com"># 0,872; con prob_formal y formal da lo mismo</span>
+
+<span class="com"># PROCESO 8: IoU de dos cajas [x0, y0, x1, y1]</span>
+<span class="clave">def</span> iou(a, b):
+    ancho = max(<span class="num">0</span>, min(a[<span class="num">2</span>], b[<span class="num">2</span>]) - max(a[<span class="num">0</span>], b[<span class="num">0</span>]))   <span class="com"># 0 si no se tocan</span>
+    alto = max(<span class="num">0</span>, min(a[<span class="num">3</span>], b[<span class="num">3</span>]) - max(a[<span class="num">1</span>], b[<span class="num">1</span>]))
+    comun = ancho * alto
+    union = (a[<span class="num">2</span>] - a[<span class="num">0</span>]) * (a[<span class="num">3</span>] - a[<span class="num">1</span>]) + (b[<span class="num">2</span>] - b[<span class="num">0</span>]) * (b[<span class="num">3</span>] - b[<span class="num">1</span>]) - comun
+    <span class="clave">return</span> comun / union
+iou([<span class="num">4</span>, <span class="num">3</span>, <span class="num">10</span>, <span class="num">9</span>], [<span class="num">6</span>, <span class="num">4</span>, <span class="num">13</span>, <span class="num">10</span>])      <span class="com"># 20 / 58 = 0,345</span></pre>
+
+  <aside class="caja caja--reto" data-reto="m13">
+    <p class="caja__titulo">Reto 8.1</p>
+    <p>Quieres el AUC del modelo. ¿Qué le pasas a <code>roc_auc_score</code>?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Con decisiones 0/1 solo hay un umbral intermedio: la «curva» tiene un solo punto y pierdes el barrido.">Las decisiones de <code>predict</code></button>
+      <button class="opcion" type="button" data-correcta>Las probabilidades de <code>predict_proba(X)[:, 1]</code></button>
+      <button class="opcion" type="button" data-pista="La matriz ya fijó un umbral. El AUC necesita ordenar a las personas por su puntaje.">La matriz de confusión</button>
+    </div>
+    <p class="respuesta">Correcto. El AUC ordena a las personas por su puntaje y compara pares. Con las decisiones 0/1 del modelo del bono, <code>roc_auc_score</code> devuelve 0,777, no 0,872: mide un solo umbral, no la curva. El laboratorio 5.9 del libro hace lo correcto: <code>roc_auc_score(y_test, y_pred_proba)</code>.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="m14">
+    <p class="caja__titulo">Reto 8.2</p>
+    <p><code>confusion_matrix(informal, decision)</code> devuelve <code>[[545, 298], [174, 1697]]</code>. ¿Dónde están los verdaderos positivos?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Así los pone la diapositiva 5, con la clase positiva primero. scikit-learn ordena las clases de menor a mayor: 0 y después 1.">Arriba a la izquierda: 545</button>
+      <button class="opcion" type="button" data-correcta>Abajo a la derecha: 1 697</button>
+      <button class="opcion" type="button" data-pista="Esa casilla es real = 1 y decisión = 0: un informal sin bono.">Abajo a la izquierda: 174</button>
+    </div>
+    <p class="respuesta">Correcto. scikit-learn pone las filas como lo real, las columnas como la decisión, y la clase 0 primero: <code>[[VN, FP], [FN, VP]]</code>. La diapositiva 5 pone la clase positiva primero, y la tabla A.2 del libro pone la decisión en las filas. Tres fuentes, tres orientaciones: antes de leer una matriz, lee sus encabezados.</p>
+  </aside>
+
+  <h3>8.3 La traducción: Python, idea y Excel</h3>
+  <div class="tabla-desliza">
+  <table class="datos traduccion">
+    <thead><tr><th>Python</th><th>Idea de la lección</th><th>En Excel sería…</th></tr></thead>
+    <tbody>
+      <tr><td><code>(puntaje &gt;= 0.5).astype(int)</code></td><td>Una decisión con umbral (parte 4)</td><td><code>=SI(B2&gt;=0,5;1;0)</code></td></tr>
+      <tr><td><code>confusion_matrix(y, d)</code></td><td>Las cuatro casillas (parte 2)</td><td>Tabla dinámica: filas = real, columnas = decisión, valores = cuenta. O <code>=CONTAR.SI.CONJUNTO(A:A;1;C:C;1)</code></td></tr>
+      <tr><td><code>precision_score</code>, <code>recall_score</code></td><td>Cocientes de la matriz (parte 2)</td><td><code>=VP/(VP+FP)</code>, <code>=VP/(VP+FN)</code></td></tr>
+      <tr><td><code>f1_score</code></td><td>Media armónica (parte 5)</td><td><code>=MEDIA.ARMO(P;S)</code></td></tr>
+      <tr><td>Bucle con <code>np.argmin(costos)</code></td><td>Umbral más barato (parte 4)</td><td>Una fila por umbral, una columna de costo y <code>=INDICE(A:A;COINCIDIR(MIN(D:D);D:D;0))</code></td></tr>
+      <tr><td><code>roc_curve</code></td><td>Barrer umbrales (parte 6)</td><td>Una fila por umbral con <code>CONTAR.SI.CONJUNTO</code> y un gráfico de dispersión</td></tr>
+      <tr><td><code>roc_auc_score</code></td><td>Área bajo la curva (parte 6)</td><td>Trapecios: <code>=SUMAPRODUCTO((B3:B101-B2:B100)*(C3:C101+C2:C100)/2)</code></td></tr>
+      <tr><td><code>log_loss</code></td><td>Pérdida logarítmica (parte 1)</td><td><code>=PROMEDIO(-LN(SI(A2:A2715=1;B2:B2715;1-B2:B2715)))</code></td></tr>
+      <tr><td><code>iou(a, b)</code></td><td>Intersección sobre unión (parte 7)</td><td><code>=MAX(0;MIN(C1;C2)-MAX(A1;A2))</code> para el ancho común, y lo mismo para el alto</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 8 · El código">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Las métricas de una decisión reciben 0/1; <code>roc_curve</code> y <code>roc_auc_score</code> reciben el puntaje.</li>
+      <li><code>confusion_matrix</code> devuelve <code>[[VN, FP], [FN, VP]]</code>: la clase 0 va primero.</li>
+      <li>El umbral es tuyo: <code>(puntaje &gt;= u)</code> reemplaza a <code>predict</code>, que siempre usa 0,5.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>La clase del 5 de diciembre no tuvo código. Las funciones de esta parte son las del cuaderno 3 de la práctica dirigida 1 (celdas 15 a 20) y las del laboratorio 5.9 del libro del profesor (pp. 97–105), que evalúa un bosque aleatorio con <code>confusion_matrix</code>, <code>roc_auc_score</code> y <code>RocCurveDisplay</code>. Todos los números de esta página salen de <code>fuente/datos_leccion_05.py</code>, que se detiene si alguno no coincide.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 11: Cierre
+     Insumo:    las ocho partes
+     Resultado: el camino para juzgar un clasificador y el puente con la lección 6
+     ============================================================ -->
+<section class="parte" id="cierre">
+<div class="contenedor">
+  <p class="parte__num">Cierre</p>
+  <h2>Cómo encaja todo</h2>
+  <p>Vuelve al proveedor y a su 82,6 %. Ahora puedes responderle en cinco pasos:</p>
+  <ol class="flujo lab--ancho">
+    <li class="flujo__paso"><b>1 · Pérdida</b>El algoritmo se entrenó con una pérdida suave.<small>Parte 1: pérdida logarítmica 0,404.</small></li>
+    <li class="flujo__paso"><b>2 · Matriz</b>Con un umbral, cada persona cae en una casilla.<small>Parte 2: VP, FP, FN y VN.</small></li>
+    <li class="flujo__paso"><b>3 · Contra el nulo</b>¿Cuánto agrega sobre «todos son informales»?<small>Parte 3: 82,6 % frente a 68,9 %.</small></li>
+    <li class="flujo__paso"><b>4 · Costo y umbral</b>¿Qué error duele más? Eso fija el umbral y la métrica.<small>Partes 4 y 5: precisión, sensibilidad y F1.</small></li>
+    <li class="flujo__paso"><b>5 · Sin umbral</b>¿Ordena bien a las personas?<small>Parte 6: AUC 0,872. Parte 7: IoU si la respuesta es una forma.</small></li>
+  </ol>
+  <p>La respuesta al proveedor: el modelo sí agrega información (AUC 0,872, frente a 0,5 del azar), pero el 82,6 % no dice cuántos informales se quedan sin bono. Antes de comprar, la oficina debe decidir cuánto pesa la subcobertura frente a la filtración, y con eso elegir el umbral.</p>
+
+  <h3>Lo que viene: los árboles de decisión</h3>
+  <p>La diapositiva 3 dejó una pista: el error de clasificación, la entropía y el índice de Gini como funciones de pérdida. Son las medidas con las que un <strong>árbol de decisión</strong> elige cada corte: busca la pregunta que deja grupos más «puros». La <a href="leccion-06.html">lección 6</a> construye esos árboles. Y cuando el árbol esté listo, lo juzgarás con las herramientas de esta página: la matriz, la curva ROC y el AUC.</p>
+  <p><a href="mapa-ml.html">Ver el mapa conceptual del curso →</a></p>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 12: Ficha de repaso
+     Insumo:    todas las cajas «Recuerda» de la página
+     Resultado: una hoja de repaso imprimible
+     ============================================================ -->
+<section class="parte" id="ficha">
+<div class="contenedor ancho">
+  <p class="parte__num">Ficha de repaso</p>
+  <h2>Todo lo que debes recordar, en una sola vista</h2>
+  <p class="suave">Esta ficha copia todas las cajas «Recuerda» de la lección.</p>
+  <p><button class="boton" type="button" id="imprimir-ficha">Imprimir la ficha</button>
+     <button class="boton boton--hueco" type="button" id="borrar-avance" title="Borra los retos resueltos guardados en este navegador">Borrar mis respuestas</button></p>
+  <div class="ficha" id="ficha-contenido"></div>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 13: Glosario de símbolos
+     Insumo:    la notación de la lección
+     Resultado: una tabla para consultar cualquier símbolo
+     ============================================================ -->
+<section class="parte" id="simbolos">
+<div class="contenedor">
+  <p class="parte__num">Consulta</p>
+  <h2>Glosario de símbolos</h2>
+  <div class="tabla-desliza"><table class="simbolos">
+    <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th></tr></thead>
+    <tbody>
+      <tr><td>\(VP,\ FP,\ FN,\ VN\)</td><td>«ve pe», «efe pe»…</td><td>Verdaderos positivos, falsos positivos, falsos negativos y verdaderos negativos (<em>TP, FP, FN, TN</em>).</td></tr>
+      <tr><td>\(y,\ \hat y\)</td><td>«ye», «ye sombrero»</td><td>Lo que pasó (0 o 1) y la decisión del modelo.</td></tr>
+      <tr><td>\(\hat p\)</td><td>«pe sombrero»</td><td>Probabilidad que da el modelo a la clase positiva; también, el puntaje.</td></tr>
+      <tr><td>\(u,\ u^*\)</td><td>«u», «u estrella»</td><td>Umbral; umbral más barato.</td></tr>
+      <tr><td>\(\ell_{\log},\ \ell_{0\text{-}1}\)</td><td>«pérdida logarítmica», «pérdida cero-uno»</td><td>Pérdida para entrenar; error de clasificación de una persona.</td></tr>
+      <tr><td>\(\pi\)</td><td>«pi»</td><td>Prevalencia: proporción de positivos reales.</td></tr>
+      <tr><td>\(P,\ S\)</td><td>«pe», «ese»</td><td>Precisión y sensibilidad.</td></tr>
+      <tr><td>\(F_1\)</td><td>«efe uno»</td><td>Media armónica de \(P\) y \(S\).</td></tr>
+      <tr><td>TVP, TFP</td><td>«tasa de verdaderos positivos», «… de falsos positivos»</td><td>Sensibilidad y \(1 -\) especificidad (<em>TPR, FPR</em>).</td></tr>
+      <tr><td>\(c_{FN},\ c_{FP}\)</td><td>«ce sub efe ene», «ce sub efe pe»</td><td>Precio de un falso negativo y de un falso positivo.</td></tr>
+      <tr><td>\(C(u)\)</td><td>«ce de u»</td><td>Costo total con el umbral \(u\).</td></tr>
+      <tr><td>AUC</td><td>«área bajo la curva»</td><td>Área bajo la curva ROC; \(P(s^+ &gt; s^-)\).</td></tr>
+      <tr><td>\(s^{+},\ s^{-}\)</td><td>«ese más», «ese menos»</td><td>Puntaje de un positivo y de un negativo al azar.</td></tr>
+      <tr><td>\(A \cap B,\ A \cup B\)</td><td>«intersección», «unión»</td><td>Lo que comparten dos cajas y lo que cubren juntas.</td></tr>
+      <tr><td>IoU, mIoU</td><td>«intersección sobre unión», «… media»</td><td>Superposición de dos formas; su promedio entre \(K\) clases.</td></tr>
+    </tbody>
+  </table></div>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 14: Créditos y autorías
+     Insumo:    todas las fuentes usadas en la lección
+     Resultado: quién hizo cada material y qué se tomó de cada uno
+     ============================================================ -->
+<section class="parte" id="creditos">
+<div class="contenedor">
+  <p class="parte__num">Créditos</p>
+  <h2>Créditos y autorías</h2>
+  <p>Esta página es un material de estudio. No reemplaza a la clase ni a sus lecturas: las explica con otras palabras, con ejemplos y con laboratorios. No reproduce las diapositivas; cita sus páginas para que las consultes.</p>
+
+  <h3>Material del curso: la base de esta lección</h3>
+  <ul class="lecturas">
+    <li><strong>Pavel Coronado Castellanos</strong>, profesor del curso «Introducción a Machine Learning para Ciencias Sociales», Diplomatura de la Facultad de Ciencias Sociales, Pontificia Universidad Católica del Perú (PUCP), 2026.</li>
+    <li>Coronado, P. (2026). <em>Métricas de desempeño</em> (diapositivas de la clase del 5 de diciembre de 2026, 17 páginas). QLAB–PUCP. La secuencia de temas y el ejemplo del cáncer (diapositiva 5) siguen estas diapositivas.</li>
+    <li>Coronado Castellanos, P. (2026). <em>Machine Learning para las Ciencias Sociales. Con aplicaciones en Python</em> (versión 1.0). Material de Enseñanza N.º 16, Departamento de Economía, PUCP. Apéndice A, «Métricas de desempeño para modelos de clasificación» (pp. 200–203); función de pérdida (p. 53); árboles de clasificación (sección 5.3, p. 80); laboratorio 5.9 (pp. 97–105). La tabla A.1 da el ejemplo de cinco estudiantes del AUC.</li>
+    <li>Práctica dirigida 1 del curso (25 de noviembre de 2026; asistente: Anderson Águila): cuaderno <em>3_ejemplos_clasificacion_regresion.ipynb</em>, base <code>universidad_desercion_limpia.csv</code> y base <code>empleo_informalidad_peru.csv</code>.</li>
+    <li>James, G., Witten, D., Hastie, T., Tibshirani, R. y Taylor, J. (2023). <em>An Introduction to Statistical Learning with Applications in Python</em>. Springer. Sección 4.4.2: tabla 4.4 (p. 152), clasificador nulo y sensibilidad (p. 153), figura 4.8 y AUC de 0,95 (p. 155), tablas 4.6 y 4.7 (p. 156).</li>
+    <li>Feng, H., Dai, X., Chai, L., Su, B., Zhang, T. y Xiao, C. (2024). Landsat data-driven identification of surface soil freeze and thaw states: a comparison of various target detection and semantic segmentation models. <em>International Journal of Digital Earth</em>, artículo 2413889. <a href="https://doi.org/10.1080/17538947.2024.2413889">https://doi.org/10.1080/17538947.2024.2413889</a>. Citado en las diapositivas 15 a 17.</li>
+  </ul>
+
+  <h3>Datos y cálculos</h3>
+  <p>Los puntajes de deserción se recalcularon con el cuaderno 3 (mismas columnas, partición y semilla). Con scikit-learn 1.9, las probabilidades difieren en no más de 0,0031 de las que guardó la lección 2, y el AUC pasa de 0,4905 a 0,4931; las dos cifras dicen lo mismo. Los puntajes de informalidad son \(1 - P(\text{formal})\) del modelo de la lección 2, que reproduce su matriz (545, 174, 298 y 1 697). Ninguna fila se eliminó en esta lección: se usan los 3 671 y 2 714 trabajadores de prueba de la lección 2. El script <code>fuente/datos_leccion_05.py</code> hace 72 comprobaciones y se detiene si alguna falla.</p>
+
+  <h3>Ejemplos propios de esta página</h3>
+  <p>Son de Diego Sime y Claude Code: el bono para trabajadores informales (un ejemplo para pensar, no un programa real), el examen y el viaje a Chosica como analogías, los pacientes del laboratorio 2 que marcan a 60, la imagen esquemática del huaico, las cajas del laboratorio 7, los costos en puntos y los retos.</p>
+
+  <h3>Otras obras citadas</h3>
+  <ul class="lecturas">
+    <li>Douglas, H. (2000). Inductive Risk and Values in Science. <em>Philosophy of Science</em>, 67(4), 559–579.</li>
+    <li>Elkan, C. (2001). The Foundations of Cost-Sensitive Learning. <em>Proceedings of the 17th International Joint Conference on Artificial Intelligence (IJCAI)</em>.</li>
+    <li>Everingham, M., Van Gool, L., Williams, C. K. I., Winn, J. y Zisserman, A. (2010). The PASCAL Visual Object Classes (VOC) Challenge. <em>International Journal of Computer Vision</em>, 88(2), 303–338.</li>
+    <li>Freudenthal, H. (1973). <em>Mathematics as an Educational Task</em>. Reidel.</li>
+    <li>Hanley, J. A. y McNeil, B. J. (1982). The meaning and use of the area under a receiver operating characteristic (ROC) curve. <em>Radiology</em>, 143(1), 29–36.</li>
+    <li>Hempel, C. G. (1965). Science and Human Values. En <em>Aspects of Scientific Explanation</em>. Free Press.</li>
+    <li>Knaflic, C. N. (2015). <em>Storytelling with Data</em>. Wiley. Capítulo 2, pp. 50–52 (figura 2.13: las barras deben empezar en cero).</li>
+    <li>Rudner, R. (1953). The Scientist Qua Scientist Makes Value Judgments. <em>Philosophy of Science</em>, 20(1), 1–6.</li>
+    <li>Treffers, A. (1987). <em>Three Dimensions: A Model of Goal and Theory Description in Mathematics Instruction. The Wiskobas Project</em>. Reidel.</li>
+    <li>van Rijsbergen, C. J. (1979). <em>Information Retrieval</em> (2.ª ed.). Butterworths.</li>
+  </ul>
+
+  <h3>Diseño y herramientas</h3>
+  <p>El tema visual se inspira en la paleta (negro, blanco y menta) y la tipografía editorial de <em>MIT Technology Review</em>. No usa sus logotipos, fuentes comerciales ni contenidos, y la página no tiene relación con la revista. Tipografías: Inter Tight, IBM Plex Mono, Newsreader y Schibsted Grotesk (SIL Open Font License), vía Google Fonts. Fórmulas: <a href="https://katex.org/">KaTeX</a> (licencia MIT). Gráficos: JavaScript propio, sin otras librerías.</p>
+
+  <h3>Elaboración y licencia</h3>
+  <p>Texto, diseño, laboratorios y código: Diego Sime con Claude Code (Anthropic), diciembre de 2026. La licencia MIT del repositorio cubre solo el código y el texto propios. Las diapositivas, el libro, los cuadernos, las bases y las demás obras citadas pertenecen a sus autores y no se reproducen aquí.</p>
+</div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="contenedor">
+    <p>Aprendizaje de Machine Learning · Material de estudio basado en la clase «Métricas de desempeño» del <strong>prof. Pavel Coronado Castellanos</strong> (PUCP, 2026). Texto en lenguaje simple, según el estándar ASD-STE100 adaptado al español.</p>
+    <p>Elaborado por Diego Sime con Claude Code · <a href="leccion-04.html">← Lección 4</a> · <a href="leccion-06.html">Lección 6 →</a> · <a href="#creditos">Créditos y autorías</a> · <a href="index.html">Volver al curso</a> · <a href="https://github.com/diegosimemirror/aprendizaje_ML">Código en GitHub</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

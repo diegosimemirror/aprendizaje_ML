@@ -1,0 +1,1302 @@
+<!doctype html>
+<html lang="es" class="tema-tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Preguntas en cadena: árboles, bosques y boosting · Lección 6</title>
+<meta name="description" content="Lección interactiva de la clase ML3 «Árboles de decisión»: árboles de regresión y de clasificación, podado, bagging, bosque aleatorio y boosting, del problema a la fórmula, con Hitters y Heart.">
+<meta property="og:title" content="Preguntas en cadena: árboles, bosques y boosting · Lección 6">
+<meta property="og:description" content="Corta la nube en cajas, poda el árbol, junta 300 árboles y corrige los errores uno por uno: 14 laboratorios con datos reales.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2308090c'/%3E%3Cpath d='M8 3 V7 M4 7 H12 M4 7 V10 M12 7 V10' stroke='%23a0f5e9' stroke-width='1.6' fill='none'/%3E%3Ccircle cx='8' cy='3' r='1.4' fill='%23fff'/%3E%3Ccircle cx='4' cy='11' r='1.4' fill='%23fff'/%3E%3Ccircle cx='12' cy='11' r='1.4' fill='%23fff'/%3E%3C/svg%3E">
+
+<!-- KaTeX: dibuja las fórmulas matemáticas escritas entre \( \) y \[ \]. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+<!-- Estilos del curso y, encima, el tema editorial (inspirado en MIT Technology Review). -->
+<link rel="stylesheet" href="recursos/estilos.css">
+<link rel="stylesheet" href="recursos/tema-tr.css">
+<!-- Tema guardado (claro u oscuro): se aplica antes de dibujar la página, para evitar un parpadeo. -->
+<script>try{var t=localStorage.getItem('aprendizaje-ml-tema');if(t)document.documentElement.setAttribute('data-tema',t);}catch(e){}</script>
+
+<!-- Estilos propios de esta lección: tarjetas de variables, árboles que se desplazan y selectores. -->
+<style>
+.variables { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 1.2em 0; border-top: 2px solid var(--tinta); }
+.variable { border-bottom: 1px solid var(--linea); padding: 12px 14px 12px 0; font-family: var(--letra-titulos); font-size: 0.92rem; line-height: 1.45; }
+.variable b { display: block; font-family: var(--letra-mono); font-size: 0.72rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--acento); margin-bottom: 4px; }
+@media (max-width: 820px) { .variables { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .variables { grid-template-columns: 1fr; } }
+.arbol-desliza { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 10px; border-top: 1px solid var(--linea); }
+.arbol-desliza canvas { display: block; }
+.lab select { font: inherit; padding: 5px 8px; border: 1px solid var(--tinta); background: var(--papel-2); color: var(--tinta); border-radius: 0; max-width: 100%; }
+#pregunta-botones { flex-wrap: wrap; }
+#pregunta-tabla table { min-width: 560px; }
+#mys-tabla { min-width: 620px; }
+#modelos-tabla { min-width: 640px; }
+table.datos tr.gana td { background: var(--acento-suave); }
+</style>
+
+<!-- Herramientas compartidas, datos de Hitters y Heart, y laboratorios de esta lección. -->
+<script defer src="recursos/comun.js"></script>
+<script defer src="recursos/datos-leccion-06.js"></script>
+<script defer src="recursos/leccion-06.js"></script>
+</head>
+<body data-leccion="leccion-06">
+
+<!-- ============================================================
+     PROCESO 1: Barra superior
+     Insumo:    nombre del curso, partes de la lección
+     Resultado: barra fija con el índice, el contador de retos y el avance de lectura
+     ============================================================ -->
+<header class="barra">
+  <div class="barra__fila">
+    <a class="barra__curso" href="index.html">Aprendizaje de ML</a>
+    <nav class="barra__partes" aria-label="Partes de la lección">
+      <a href="#p0">Inicio</a>
+      <a href="#p1">1 · Cajas</a>
+      <a href="#p2">2 · Crecer</a>
+      <a href="#p3">3 · Podar</a>
+      <a href="#p4">4 · Clasificar</a>
+      <a href="#p5">5 · Bagging</a>
+      <a href="#p6">6 · Bosque</a>
+      <a href="#p7">7 · Boosting</a>
+      <a href="#p8">8 · ¿Quién gana?</a>
+      <a href="#p9">9 · El código</a>
+      <a href="#cierre">Cierre</a>
+      <a href="#ficha">Ficha</a>
+      <a href="#creditos">Créditos</a>
+    </nav>
+    <span class="barra__retos" id="contador-retos" title="Retos resueltos">0 retos</span>
+    <button class="barra__tema" id="boton-tema" type="button" title="Modo claro u oscuro" aria-label="Cambiar entre modo claro y oscuro">◐</button>
+  </div>
+  <div class="barra__avance" id="avance"></div>
+</header>
+
+<main>
+
+<!-- ============================================================
+     PROCESO 2: Portada y parte 0. El proyecto
+     Insumo:    la clase ML3, la PD2 y las bases Hitters y Heart
+     Resultado: el problema real, las dos bases y el informe de exploración
+     ============================================================ -->
+<section class="contenedor" id="p0">
+  <div class="portada">
+    <p class="portada__etiqueta">Lección 6 · Machine Learning para las Ciencias Sociales</p>
+    <h1>Preguntas en cadena</h1>
+    <p class="portada__sub">En una emergencia, quien hace el triaje no calcula una fórmula: hace una pregunta, después otra, y decide. Un árbol de decisión aprende esas preguntas de los datos. Esta página rehace la clase de árboles desde el problema: primero cortas los datos con el mouse, después la idea recibe su nombre y al final llega la fórmula. Termina con bosques de 300 árboles y con boosting.</p>
+    <div class="portada__datos">
+      <span>Clase ML3: «Árboles de decisión», 6 de diciembre de 2026</span>
+      <span>Prof. Pavel Coronado (PUCP · QLAB)</span>
+      <span>Bases Hitters (PD2) y Heart</span>
+      <span>14 laboratorios y 20 retos · 100 a 130 minutos</span>
+    </div>
+  </div>
+
+  <aside class="caja caja--autoria" aria-labelledby="titulo-autoria">
+    <p class="caja__titulo" id="titulo-autoria">Autoría y fuentes</p>
+    <p>Esta lección se basa en las diapositivas <em>ML3 · Árboles de Decisión</em> del curso «Introducción a Machine Learning para Ciencias Sociales» del <strong>prof. Pavel Coronado Castellanos</strong> (Diplomatura de la Facultad de Ciencias Sociales, PUCP, 2026; asistente del curso: Anderson Águila), y en el capítulo 5 de su libro <em>Machine Learning para las Ciencias Sociales</em> (Material de Enseñanza n.º 16, PUCP, 2026).</p>
+    <p>Las diapositivas siguen el capítulo 8 de James, Witten, Hastie, Tibshirani y Taylor, <em>An Introduction to Statistical Learning with Applications in Python</em> (ISLP, 2023), y su aplicación final es el artículo de <strong>Mullainathan y Spiess (2017)</strong>. Los datos son <em>Hitters</em> (la base de la práctica dirigida 2) y <em>Heart</em> (pacientes de la Cleveland Clinic, Detrano y otros, 1989). El método de la página sigue a Hans Freudenthal; el diseño se inspira en <em>MIT Technology Review</em>, sin relación con esa revista.</p>
+    <p>Texto, laboratorios y código: <strong>Diego Sime con Claude Code</strong>, como material de estudio. Cada número se recalculó en Python con <code>fuente/datos_leccion_06.py</code>. Los errores son nuestros, no del profesor ni de los autores citados. <a href="#creditos">Ver todos los créditos</a>.</p>
+  </aside>
+
+  <aside class="caja caja--metodo">
+    <p class="caja__titulo">Cómo está hecha esta página</p>
+    <p>Hans Freudenthal (1905–1990) propuso que la matemática no se enseñe como un producto terminado: quien aprende debe <strong>reinventarla</strong>, guiado, desde situaciones reales. Por eso cada parte tiene el mismo orden: <strong>1)</strong> un problema con datos; <strong>2)</strong> un laboratorio donde pruebas tu solución; <strong>3)</strong> la idea recibe su nombre; <strong>4)</strong> al final, la fórmula, con cada símbolo explicado. Esta lección cita cada diapositiva con el número que aparece abajo a la derecha: «diap. 2» es la 2/32.</p>
+  </aside>
+
+  <h2 style="margin-top:1.4em">El proyecto: decidir con preguntas</h2>
+  <p>Llega a la emergencia una persona de 58 años con dolor de pecho. ¿Tiene una enfermedad coronaria? La prueba que lo confirma, la angiografía, es invasiva y cara. Antes, el equipo médico pregunta y mide: ¿el dolor es típico? ¿aparece con el esfuerzo? ¿qué mostró la prueba de esfuerzo con talio? Cada respuesta abre la pregunta siguiente. Al final hay una decisión.</p>
+  <p>Esa forma de decidir tiene una estructura: <strong>preguntas de sí o no, en cadena</strong>. Un <strong>árbol de decisión</strong> es un modelo de machine learning con esa misma estructura. La diferencia es que el árbol no recibe las preguntas de un protocolo: las <strong>aprende de los datos</strong>. La clase ML3 lo muestra con dos bases:</p>
+
+  <div class="variables">
+    <div class="variable"><b>Heart · 303 pacientes</b>Personas con dolor de pecho atendidas en la Cleveland Clinic (Estados Unidos). <code>AHD</code> = «Yes» si la angiografía confirmó la enfermedad. Trece datos clínicos por paciente.</div>
+    <div class="variable"><b>Hitters · 322 jugadores</b>Beisbolistas de las Grandes Ligas de Estados Unidos. <code>Salary</code>: salario de 1987, en miles de dólares. Diecinueve datos de juego por jugador. Es la base de la <a href="leccion-04.html">práctica dirigida 2</a>.</div>
+    <div class="variable"><b>Dos tipos de árbol</b>Con Heart, la respuesta es una categoría (sí o no): <strong>árbol de clasificación</strong>. Con Hitters, la respuesta es un número (el salario): <strong>árbol de regresión</strong>.</div>
+  </div>
+
+  <p class="util">el sílabo anunció «Lasso, Ridge y Árboles» para la práctica dirigida 2 (2 de diciembre), pero sus tres cuadernos terminan en Lasso. La <a href="leccion-04.html">lección 4</a> ya explica esos cuadernos. Esta lección completa la parte de árboles con la misma base Hitters y, en la <a href="#p8">parte 8</a>, compara los árboles con los modelos de la lección 4 en las mismas 200 particiones.</p>
+
+  <h3>Informe de exploración</h3>
+  <p>Antes de cortar nada, hay que mirar los datos. Este es el resumen de la revisión (el código está en la <a href="#p9">parte 9</a>):</p>
+  <div class="tabla-desliza">
+  <table class="datos">
+    <thead><tr><th>Qué se revisó</th><th>Hitters</th><th>Heart</th><th>Qué se hace</th></tr></thead>
+    <tbody>
+      <tr><td>Tamaño</td><td>322 filas × 21 columnas</td><td>303 filas × 15 columnas</td><td>—</td></tr>
+      <tr><td>Qué es cada fila</td><td>Un jugador (la primera columna es su nombre)</td><td>Un paciente (la primera columna es un número de fila)</td><td>—</td></tr>
+      <tr><td>Duplicados</td><td>0</td><td>0</td><td>—</td></tr>
+      <tr><td>Faltantes</td><td><strong>59</strong> sin <code>Salary</code></td><td><strong>4</strong> sin <code>Ca</code> y <strong>2</strong> sin <code>Thal</code> (6 pacientes)</td><td>Quitar esas filas: quedan <strong>263</strong> jugadores y <strong>297</strong> pacientes</td></tr>
+      <tr><td>Ceros: ¿faltantes disfrazados?</td><td>18 jugadores con 0 jonrones, 21 con 0 errores</td><td>174 pacientes con <code>Ca</code> = 0; 99 con <code>Oldpeak</code> = 0</td><td>Son ceros reales: 0 vasos vistos, 0 descenso del ST. Se conservan</td></tr>
+      <tr><td>Categorías</td><td><code>League</code>, <code>Division</code>, <code>NewLeague</code>: dos valores cada una</td><td><code>ChestPain</code> (4 tipos), <code>Thal</code> (3 resultados)</td><td>Pasar a columnas 0/1</td></tr>
+      <tr><td>Rango de la respuesta</td><td>Salario de 67,5 a 2 460 mil dólares; mediana 425</td><td>137 con enfermedad y 160 sin ella</td><td>Salario en logaritmo, como la clase</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <aside class="caja caja--reto" data-reto="a0">
+    <p class="caja__titulo">Reto 0.1</p>
+    <p>A 59 jugadores les falta el salario, que es justo lo que queremos predecir. ¿Qué conviene hacer con ellos para entrenar el modelo?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Si rellenas el salario con el promedio, el modelo aprende de 59 salarios inventados.">Poner el salario promedio</button>
+      <button class="opcion" type="button" data-correcta>Quitarlos para entrenar: sin respuesta, no enseñan nada</button>
+      <button class="opcion" type="button" data-pista="Un 0 sería un salario falso. Además, el logaritmo de 0 no existe.">Poner un 0</button>
+    </div>
+    <p class="respuesta">Correcto. Un modelo supervisado aprende de pares (datos, respuesta). Una fila sin respuesta no tiene nada que enseñar. Quitarla afecta 59 de 322 filas (18 %). Lo que sí debes decir en el informe: el modelo describe a los 263 jugadores con salario, no necesariamente a los otros 59.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="a1">
+    <p class="caja__titulo">Reto 0.2</p>
+    <p><code>Ca</code> es el número de vasos principales que se ven en la fluoroscopia, de 0 a 3. 174 pacientes tienen <code>Ca</code> = 0. ¿Es un faltante disfrazado?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Los faltantes de Ca ya vienen marcados como vacíos (NA): son 4.">Sí: hay que quitarlos</button>
+      <button class="opcion" type="button" data-correcta>No: 0 vasos es una medición real, y los faltantes ya vienen como vacíos</button>
+      <button class="opcion" type="button" data-pista="Revisa el significado de la variable: un 0 sí es posible.">No se puede saber</button>
+    </div>
+    <p class="respuesta">Correcto. El 0 es un faltante disfrazado solo cuando el valor real no puede ser 0, o cuando el diccionario dice que 0 significa «sin dato». Aquí el diccionario dice «número de vasos». Por eso los 4 faltantes reales vienen como vacíos y el 0 se conserva.</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 0 · El proyecto">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Un <strong>árbol de decisión</strong> predice con preguntas de sí o no, en cadena, aprendidas de los datos.</li>
+      <li>Respuesta numérica: <strong>árbol de regresión</strong> (Hitters). Respuesta de categoría: <strong>árbol de clasificación</strong> (Heart).</li>
+      <li>Datos de trabajo: 263 jugadores (59 sin salario fuera) y 297 pacientes (6 con faltantes fuera).</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML3, diap. 1: árboles de regresión (respuesta continua) y de clasificación (respuesta de categoría). La diap. 1 escribe las variables como \(X_1, \dots, X_n\); esta lección usa \(p\) para el número de variables y \(n\) para el de casos, como ISLP. Libro del curso: cap. 5, págs. 70–72, con un ejemplo simulado de ingresos según años de educación y de experiencia.</p>
+  </aside>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 3: Parte 1. Cortar en cajas
+     Insumo:    263 jugadores con Years, Hits y el logaritmo del salario
+     Resultado: el corte, el promedio de cada caja, la RSS y la escalera en 3D
+     ============================================================ -->
+<section class="parte" id="p1">
+<div class="contenedor">
+  <p class="parte__num">Parte 1</p>
+  <h2>Cortar la nube en cajas</h2>
+  <p class="parte__pregunta">Solo sabes dos cosas de un jugador: cuántos años lleva en las Grandes Ligas y cuántos hits hizo el año pasado. ¿Cómo predecirías su salario sin escribir una fórmula?</p>
+
+  <p>Piensa en una tabla dinámica de Excel. Separas a los jugadores en dos grupos (por ejemplo, menos de 5 años y 5 años o más) y calculas el promedio del salario de cada grupo. Para un jugador nuevo, miras en qué grupo cae y predices el promedio de ese grupo. Un árbol de regresión hace eso, pero <strong>elige él mismo dónde cortar</strong>.</p>
+  <p>En el laboratorio, cada punto es un jugador. El color indica su salario: más intenso, más alto. Trabajamos con el <strong>logaritmo</strong> del salario, como la clase: el salario es muy desigual (de 67,5 a 2 460 mil dólares), y el logaritmo mide los cambios en proporción.</p>
+
+  <figure class="lab lab--ancho" id="demo-cajas">
+    <p class="lab__titulo">Laboratorio 1 · Corta la nube en cajas</p>
+    <p class="lab__guia">Mueve el corte naranja, con el control o arrastrando en el gráfico. Cada caja predice el promedio de su logaritmo del salario (el número en el centro). Abajo, la suma de los residuos al cuadrado (RSS) para cada lugar posible del corte. Después agrega un segundo corte, solo para los jugadores de la derecha.</p>
+    <canvas id="cajas-lienzo" aria-label="Años en las Grandes Ligas y hits de 263 jugadores, con los cortes y las cajas"></canvas>
+    <canvas id="cajas-curva" aria-label="RSS según el lugar del corte"></canvas>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="cajas-s1">Corte en Years:</label><input type="range" id="cajas-s1" min="1.5" max="23.5" step="0.5" value="10.5"><output id="cajas-s1-out"></output></div>
+      <div class="lab__control"><label for="cajas-s2">Corte en Hits (derecha):</label><input type="range" id="cajas-s2" min="10" max="235" step="0.5" value="60"><output id="cajas-s2-out"></output></div>
+    </div>
+    <div class="lab__controles">
+      <button class="boton boton--hueco" type="button" id="cajas-dos" aria-pressed="false">Agregar el segundo corte</button>
+      <button class="boton" type="button" id="cajas-mejor">Buscar el mejor corte</button>
+    </div>
+    <p class="lab__lectura" id="cajas-lectura" aria-live="polite"></p>
+    <p class="nota-pie">Hitters: 263 jugadores con salario. Salario de 1987 en miles de dólares; Years y Hits de la temporada 1986. Los puntos se desplazan un poco en horizontal para que no se tapen.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="a2">
+    <p class="caja__titulo">Reto 1.1</p>
+    <p>Busca el mejor corte en Years. ¿Dónde queda, y qué significa?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Pulsa «Buscar el mejor corte» y mira la línea naranja y la curva de abajo.">En 10,5: los veteranos ganan más</button>
+      <button class="opcion" type="button" data-correcta>En 4,5: separa a los que llevan menos de 5 años</button>
+      <button class="opcion" type="button" data-pista="Si cortas en 1,5, a la izquierda quedan muy pocos jugadores y la RSS casi no baja.">En 1,5: separa a los novatos</button>
+    </div>
+    <p class="respuesta">Correcto. El corte en 4,5 baja la RSS de 207,15 a 115,06. Los 90 jugadores con menos de 5 años ganan en promedio \(e^{5{,}107} \approx\) 165 mil dólares; los demás, bastante más. En el béisbol de esa época, un jugador nuevo no podía negociar su salario libremente hasta cumplir varios años en la liga: el árbol encontró esa regla en los datos.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="a3">
+    <p class="caja__titulo">Reto 1.2</p>
+    <p>Agrega el segundo corte y busca el mejor: queda en Hits = 117,5. ¿Por qué el árbol corta a la derecha (los veteranos) y no a la izquierda (los novatos)?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-correcta>Porque ahí el corte baja más la RSS: entre los novatos, los hits casi no cambian el salario</button>
+      <button class="opcion" type="button" data-pista="El árbol no sabe nada de béisbol: solo compara cuánto baja la RSS.">Porque los veteranos son más importantes</button>
+      <button class="opcion" type="button" data-pista="A la izquierda hay 90 jugadores: alcanzan para cortar.">Porque a la izquierda hay muy pocos jugadores</button>
+    </div>
+    <p class="respuesta">Correcto. El mejor corte de la derecha baja la RSS en 23,73; el mejor de la izquierda, solo en 9,34. Fíjate en lo que esto significa: los hits importan <em>solo para los veteranos</em>. Es una <strong>interacción</strong> entre Years y Hits. En una regresión lineal tendrías que escribirla tú (<a href="econometria-02.html#p6">econometría, clase 2</a>); el árbol la encuentra solo.</p>
+  </aside>
+
+  <details class="mas">
+    <summary>¿Por qué «unos 165 mil dólares» y no el promedio de los salarios?</summary>
+    <p>La caja predice el promedio del <em>logaritmo</em>. Al volver a dólares con \(e^{\bar y}\) se obtiene la <strong>media geométrica</strong> de los salarios, que es menor que el promedio común cuando los salarios son desiguales. Por eso esta página dice «unos 165 mil»: es el salario típico de la caja en proporción, no su promedio en dólares.</p>
+  </details>
+
+  <h3>La predicción es una escalera</h3>
+  <p>El resultado de un árbol es una función de dos variables: para cada par (Years, Hits) da un salario. Como dentro de cada caja la predicción es constante, la superficie tiene <strong>escalones planos</strong>. Gírala y compara 3, 8 y 14 hojas.</p>
+
+  <figure class="lab lab--ancho" id="demo-escalera">
+    <p class="lab__titulo">Laboratorio 2 · La escalera en 3D</p>
+    <p class="lab__guia">La altura es el logaritmo del salario que predice el árbol. Arrastra para girar. Cambia el número de hojas: cada hoja es un escalón.</p>
+    <canvas id="escalera-lienzo" aria-label="Superficie en escalones de la predicción del árbol"></canvas>
+    <div class="lab__controles" role="group" aria-label="Número de hojas">
+      <button class="boton boton--hueco" type="button" data-hojas="3" aria-pressed="true">3 hojas</button>
+      <button class="boton boton--hueco" type="button" data-hojas="8" aria-pressed="false">8 hojas</button>
+      <button class="boton boton--hueco" type="button" data-hojas="14" aria-pressed="false">14 hojas</button>
+    </div>
+    <p class="lab__lectura" id="escalera-lectura" aria-live="polite"></p>
+    <p class="nota-pie">Hits está dividido entre 10 para que los dos ejes tengan una escala parecida. Cada hoja tiene al menos 5 jugadores.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="a4">
+    <p class="caja__titulo">Reto 1.3</p>
+    <p>Supón que el salario sube de forma suave y continua con los años, como una rampa. ¿Qué hace un árbol?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira la superficie: ¿tiene alguna parte inclinada?">Dibuja la rampa exacta</button>
+      <button class="opcion" type="button" data-correcta>La imita con escalones; con más hojas, los escalones son más finos</button>
+      <button class="opcion" type="button" data-pista="Un árbol sí puede aproximar una rampa, aunque sea con saltos.">No puede predecir nada</button>
+    </div>
+    <p class="respuesta">Correcto. Un árbol solo dibuja escalones. Para una relación lineal, una regresión lineal usa 2 números y el árbol necesita muchas hojas. Para una relación con saltos y umbrales («a partir de 5 años…»), el árbol es natural. Por eso ninguno de los dos gana siempre (diap. 1 y <a href="#p8">parte 8</a>).</p>
+  </aside>
+
+  <p class="util">un árbol produce <strong>reglas que se leen en voz alta</strong>. «Si el jugador lleva menos de 5 años, predice 165 mil dólares» se entiende sin estadística. En gestión pública esto importa: una regla que el equipo entiende se puede revisar, discutir y aplicar. El libro del profesor (sección 5.7.2) usa un árbol para separar distritos según el dinero recibido para la pandemia y los contagios.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 1 · Cortar en cajas">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Un árbol de regresión parte el espacio de las variables en <strong>cajas</strong> (regiones) y predice el <strong>promedio</strong> de cada caja.</li>
+      <li>Elige los cortes que hacen más pequeña la <strong>RSS</strong>: la suma de los residuos al cuadrado.</li>
+      <li>Hitters: Years &lt; 4,5 → 5,11; si no, Hits &lt; 117,5 → 6,00, y si no → 6,74 (logaritmo del salario).</li>
+      <li>La predicción es una <strong>escalera</strong>. El árbol encuentra interacciones solo: los hits importan solo para los veteranos.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ T(x) = \sum_{j=1}^{J} \gamma_j \, I(x \in R_j), \qquad \min_{R_1,\dots,R_J}\ \text{RSS} = \sum_{j=1}^{J} \sum_{i \in R_j} \big(y_i - \hat y_{R_j}\big)^2 \]</div>
+    <p class="lee">el árbol suma, para cada caja \(R_j\), su valor \(\gamma_j\) multiplicado por «1 si \(x\) cae en esa caja y 0 si no». Como \(x\) cae en una sola caja, el resultado es el valor de esa caja. Las cajas se eligen para que la suma de los errores al cuadrado sea la más pequeña posible, y el mejor valor de cada caja es su promedio.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio</th></tr></thead>
+      <tbody>
+        <tr><td>\(R_j\)</td><td>«erre sub jota»</td><td>La caja (región) \(j\); las \(J\) cajas no se tocan y cubren todo.</td><td>Cada rectángulo de color</td></tr>
+        <tr><td>\(I(x \in R_j)\)</td><td>«indicadora de equis en erre jota»</td><td>Vale 1 si el caso \(x\) está en la caja \(R_j\), y 0 si no.</td><td>¿El punto está dentro?</td></tr>
+        <tr><td>\(\gamma_j = \hat y_{R_j}\)</td><td>«gamma sub jota»</td><td>La predicción de la caja: el promedio de \(y\) de sus casos.</td><td>El número en el centro</td></tr>
+        <tr><td>RSS</td><td>«suma de residuos al cuadrado»</td><td>\(\sum (y_i - \hat y_i)^2\): cuánto se equivoca el árbol con los datos de entrenamiento.</td><td>La curva de abajo</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los números de la clase: \(T(x) = 5{,}11\, I(\text{Years} < 4{,}5) + 6{,}00\, I(\text{Years} \ge 4{,}5,\ \text{Hits} < 117{,}5) + 6{,}74\, I(\text{Years} \ge 4{,}5,\ \text{Hits} \ge 117{,}5)\), con RSS = 91,33.</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML3, diap. 2 (el árbol de Hitters y sus tres regiones \(R_1, R_2, R_3\)) y diap. 3 (\(T(x, \Theta)\) y la RSS). ISLP, sección 8.1.1, págs. 331–335 (figuras 8.1 a 8.3). Libro del curso: sección 5.1, págs. 73–74.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 4: Parte 2. Crecer de arriba abajo
+     Insumo:    los 263 jugadores; un árbol que se divide de a un corte; un tablero simulado
+     Resultado: la partición binaria recursiva, por qué es «codiciosa» y cuándo eso falla
+     ============================================================ -->
+<section class="parte" id="p2">
+<div class="contenedor">
+  <p class="parte__num">Parte 2</p>
+  <h2>Crecer de arriba abajo, sin mirar adelante</h2>
+  <p class="parte__pregunta">Para encontrar las mejores cajas, ¿por qué no probar todas las formas posibles de partir el plano?</p>
+
+  <p>Porque son demasiadas. Solo para el primer corte hay 149 lugares posibles: 20 en Years y 129 en Hits. Para un árbol de 10 hojas, las combinaciones superan cualquier computadora. La clase usa un atajo de dos reglas (diap. 4):</p>
+  <ol>
+    <li><strong>De arriba abajo</strong>: empieza con todos los jugadores en una sola caja y la parte en dos.</li>
+    <li><strong>Codicioso</strong> (en inglés, <em>greedy</em>): en cada paso elige el corte que más baja la RSS <em>ahora</em>, sin pensar en los cortes siguientes.</li>
+  </ol>
+  <p>Después repite lo mismo dentro de cada caja nueva. Por eso se llama <strong>partición binaria recursiva</strong>: binaria porque cada corte crea dos cajas; recursiva porque el mismo procedimiento se aplica a cada caja. Es como armar un horario semanal decidiendo el lunes primero, sin pensar en el viernes: rápido, pero no siempre óptimo.</p>
+
+  <figure class="lab lab--ancho" id="demo-crecer">
+    <p class="lab__titulo">Laboratorio 3 · Haz crecer el árbol, un corte a la vez</p>
+    <p class="lab__guia">Cada clic agrega el corte que más baja la RSS, en la caja donde baje más. El corte nuevo aparece en naranja. Debajo, el mismo árbol dibujado como en las diapositivas: a la izquierda va la respuesta «sí».</p>
+    <canvas id="crecer-lienzo" aria-label="Partición de Years y Hits en cajas"></canvas>
+    <div class="arbol-desliza"><canvas id="crecer-arbol" aria-label="El árbol de decisión"></canvas></div>
+    <div class="lab__controles">
+      <button class="boton" type="button" id="crecer-mas">Un corte más</button>
+      <button class="boton boton--hueco" type="button" id="crecer-reiniciar">Volver a una hoja</button>
+    </div>
+    <p class="lab__lectura" id="crecer-lectura" aria-live="polite"></p>
+    <p class="nota-pie">Cada hoja conserva al menos 5 jugadores, como sugiere la diap. 4. Con 2 a 14 hojas, la RSS coincide con la de scikit-learn (<code>max_leaf_nodes</code>, <code>min_samples_leaf=5</code>).</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="a5">
+    <p class="caja__titulo">Reto 2.1</p>
+    <p>Pulsa «Un corte más» varias veces. ¿Qué pasa con la RSS de entrenamiento?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Un corte nunca puede empeorar el ajuste: en el peor caso, las dos mitades predicen lo mismo que antes.">Baja y después sube</button>
+      <button class="opcion" type="button" data-correcta>Siempre baja, cada vez menos</button>
+      <button class="opcion" type="button" data-pista="Compara la RSS con 2 hojas y con 10 hojas.">Se queda igual</button>
+    </div>
+    <p class="respuesta">Correcto: de 115,06 con 2 hojas a 62,92 con 14. Con los datos de entrenamiento, más hojas siempre ajustan mejor. Si sigues hasta una hoja por jugador, la RSS llega a 0. Ya conoces este peligro: es el <strong>sobreajuste</strong> de la <a href="leccion-03.html">lección 3</a>. La parte 3 lo resuelve.</p>
+  </aside>
+
+  <h3>Cuando ser codicioso falla</h3>
+  <p>El atajo codicioso tiene un costo. Mira este caso simulado: en dos esquinas del cuadrado, \(y\) vale cerca de +1 (naranja); en las otras dos, cerca de −1 (petróleo). Es un tablero de ajedrez de 2 × 2.</p>
+
+  <figure class="lab" id="demo-tablero">
+    <p class="lab__titulo">Laboratorio 4 · El tablero de ajedrez</p>
+    <p class="lab__guia">Compara lo que logra el árbol codicioso con lo que logran dos cortes elegidos juntos.</p>
+    <canvas id="tablero-lienzo" aria-label="Doscientos puntos simulados en un tablero de dos por dos"></canvas>
+    <div class="lab__controles" role="group" aria-label="Cortes">
+      <button class="boton boton--hueco" type="button" data-modo="nada" aria-pressed="true">Sin cortes</button>
+      <button class="boton boton--hueco" type="button" data-modo="uno" aria-pressed="false">Mejor primer corte</button>
+      <button class="boton boton--hueco" type="button" data-modo="dos" aria-pressed="false">Codicioso, 2 niveles</button>
+      <button class="boton boton--hueco" type="button" data-modo="centro" aria-pressed="false">Dos cortes en 0,5</button>
+    </div>
+    <p class="lab__lectura" id="tablero-lectura" aria-live="polite"></p>
+    <p class="nota-pie">200 puntos al azar en el cuadrado; \(y = \pm 1\) según el cuadrante, más un ruido normal con desviación 0,35 (semilla 6).</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="a6">
+    <p class="caja__titulo">Reto 2.2</p>
+    <p>¿Por qué el mejor primer corte casi no baja la RSS?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="El corte sí es el mejor de todos los posibles. El problema es otro.">Porque el algoritmo tiene un error</button>
+      <button class="opcion" type="button" data-correcta>Porque cualquier corte solo deja dos mitades igual de mezcladas: el valor aparece al combinar dos cortes</button>
+      <button class="opcion" type="button" data-pista="Hay 200 puntos: son suficientes para ver el patrón.">Porque hay pocos datos</button>
+    </div>
+    <p class="respuesta">Correcto. Un corte vertical deja en cada mitad la mitad de naranjas y la mitad de petróleos: el promedio de cada mitad sigue cerca de 0. Solo los <em>dos</em> cortes juntos separan los colores. El algoritmo codicioso no puede ver esa ganancia futura. Esta es la razón de la parte 3: <strong>no conviene detener el árbol cuando un corte gana poco</strong>, porque el corte siguiente puede ganar mucho (diap. 7).</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 2 · Crecer">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li><strong>Partición binaria recursiva</strong>: de arriba abajo, cada corte crea dos cajas, y se repite en cada caja.</li>
+      <li><strong>Codicioso</strong>: elige el mejor corte de ahora, sin mirar adelante. Es rápido, pero puede fallar (el tablero).</li>
+      <li>Con los datos de entrenamiento, cada corte baja la RSS: un árbol muy grande <strong>sobreajusta</strong>.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ R_1(j,s) = \{X \mid X_j < s\}, \quad R_2(j,s) = \{X \mid X_j \ge s\}, \qquad \min_{j,\,s} \Big[ \sum_{i:\, x_i \in R_1(j,s)} (y_i - \hat y_{R_1})^2 + \sum_{i:\, x_i \in R_2(j,s)} (y_i - \hat y_{R_2})^2 \Big] \]</div>
+    <p class="lee">para cada variable \(j\) y cada punto de corte \(s\), el árbol forma dos semiplanos: los casos con \(X_j\) menor que \(s\) y los demás. Elige la pareja \((j, s)\) con la menor suma de cuadrados de las dos mitades.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio</th></tr></thead>
+      <tbody>
+        <tr><td>\(j\)</td><td>«jota»</td><td>La variable que se usa para cortar.</td><td>Years o Hits</td></tr>
+        <tr><td>\(s\)</td><td>«ese»</td><td>El punto de corte: un punto medio entre dos valores observados.</td><td>4,5 o 117,5</td></tr>
+        <tr><td>\(R_1(j,s),\ R_2(j,s)\)</td><td>«erre uno de jota y ese»</td><td>Las dos mitades que crea el corte.</td><td>Izquierda y derecha</td></tr>
+        <tr><td>\(\hat y_{R_1},\ \hat y_{R_2}\)</td><td>«ye sombrero de erre uno»</td><td>El promedio de \(y\) en cada mitad.</td><td>Los números de las cajas</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los números de la clase: \(j\) = Years y \(s = 4{,}5\). La suma de los cuadrados de las dos mitades es 115,06, la menor entre todos los cortes posibles de Years y de Hits.</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML3, diap. 4 (los cuatro pasos de la partición binaria recursiva y la regla de parar con 5 casos), diap. 5 (\(R_1(j,s)\), \(R_2(j,s)\) y el enfoque codicioso) y diap. 6 (una partición con cinco regiones). ISLP, págs. 333–335. Libro del curso: secciones 5.1.1 y 5.1.2, pág. 74.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 5: Parte 3. Podar
+     Insumo:    131 jugadores para entrenar y 132 para probar, con las 19 variables
+     Resultado: el camino de poda, la elección de α con validación cruzada y el árbol podado
+     ============================================================ -->
+<section class="parte" id="p3">
+<div class="contenedor">
+  <p class="parte__num">Parte 3</p>
+  <h2>Podar: crecer mucho y después recortar</h2>
+  <p class="parte__pregunta">Un árbol grande acierta casi siempre con los jugadores que ya vio. ¿Y con un jugador nuevo?</p>
+
+  <p>Un reglamento con una regla para cada caso del pasado parece perfecto, pero falla con el primer caso nuevo. Con un árbol pasa lo mismo. La solución obvia sería <em>parar</em> de crecer cuando un corte gana poco. El tablero de la parte 2 muestra por qué es mala idea: un corte que gana poco puede preparar uno que gana mucho. La clase propone otra estrategia (diap. 7): <strong>dejar crecer un árbol grande, \(T_0\), y después podarlo</strong>.</p>
+  <p>¿Cómo se elige qué ramas cortar? Con un <strong>precio por hoja</strong>. A la RSS se le suma \(\alpha\) por cada hoja del árbol. Si una rama baja la RSS menos de lo que cuestan sus hojas, se corta. Es la misma idea de Lasso en la <a href="leccion-03.html#p6">lección 3</a>: allí cada coeficiente tenía un precio \(\lambda\); aquí cada hoja tiene un precio \(\alpha\). Con \(\alpha = 0\) queda el árbol completo; con un \(\alpha\) muy grande, una sola hoja.</p>
+  <p>Como en la clase (diap. 10 a 12), el laboratorio divide a los 263 jugadores en dos mitades: 131 para entrenar y 132 para probar. Usa las 19 variables y el logaritmo del salario.</p>
+
+  <figure class="lab lab--ancho" id="demo-poda">
+    <p class="lab__titulo">Laboratorio 5 · Poda con α</p>
+    <p class="lab__guia">Mueve \(\alpha\), el precio por hoja: cada posición es el subárbol siguiente del camino de poda. Arriba, el error de entrenamiento (punteado), de validación cruzada con 6 grupos (petróleo) y de prueba (rojo), según el número de hojas. Abajo, el árbol podado.</p>
+    <canvas id="poda-lienzo" aria-label="Error de entrenamiento, de validación cruzada y de prueba según el número de hojas"></canvas>
+    <div class="leyenda"><span style="--c:var(--g-serie3)">Entrenamiento</span><span style="--c:var(--g-serie1)">Validación cruzada</span><span style="--c:var(--g-serie4)">Prueba</span><span style="--c:var(--g-serie2)">Tu árbol</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="poda-alfa">Precio por hoja α:</label><input type="range" id="poda-alfa" min="0" max="122" step="1" value="0"><output id="poda-alfa-out"></output></div>
+      <button class="boton" type="button" id="poda-cv">El α de la validación cruzada</button>
+    </div>
+    <div class="arbol-desliza"><canvas id="poda-arbol" aria-label="El árbol podado"></canvas></div>
+    <p class="lab__lectura" id="poda-lectura" aria-live="polite"></p>
+    <p class="nota-pie">\(T_0\): árbol de scikit-learn que crece hasta que cada hoja es pura (126 hojas para 131 jugadores). α en unidades de la clase (RSS); scikit-learn usa α/n, con n = 131. Partición al azar con la semilla 3.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="a7">
+    <p class="caja__titulo">Reto 3.1</p>
+    <p>Con \(\alpha = 0\) (el árbol sin podar), ¿cuál de los tres errores es el más bajo?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="El árbol sin podar fue hecho a la medida de los datos de entrenamiento.">El de prueba</button>
+      <button class="opcion" type="button" data-correcta>El de entrenamiento, y por mucho</button>
+      <button class="opcion" type="button" data-pista="Mira la curva punteada a la derecha del gráfico.">Los tres son iguales</button>
+    </div>
+    <p class="respuesta">Correcto. Sin podar, el árbol tiene 126 hojas: su error de entrenamiento es prácticamente 0, pero el de prueba es 0,406. El error de entrenamiento mide la memoria, no la capacidad de predecir. Por eso el α se elige con validación cruzada (lección 3, parte 4), nunca con el error de entrenamiento.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="a8">
+    <p class="caja__titulo">Reto 3.2</p>
+    <p>Pulsa «El α de la validación cruzada». ¿Qué gana el árbol podado frente al árbol sin podar?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-correcta>Menos hojas, un error de prueba parecido o menor, y reglas que se pueden leer</button>
+      <button class="opcion" type="button" data-pista="Compara el error de entrenamiento de los dos árboles: podar siempre lo sube.">Un error de entrenamiento más bajo</button>
+      <button class="opcion" type="button" data-pista="La validación cruzada solo usa los 131 jugadores de entrenamiento.">Usa los datos de prueba para elegir</button>
+    </div>
+    <p class="respuesta">Correcto. La validación cruzada elige 4 hojas, con un error de prueba de 0,277 (sin podar: 0,406). No es suerte de esta partición: en 60 particiones al azar, el árbol podado tuvo menos error de prueba que el árbol sin podar en el 88 % de los casos, con una mediana de 6 hojas. El libro del profesor muestra el mismo efecto con datos peruanos: un árbol del nivel de vacunación por distrito pasó de 2 807 hojas sin podar a 10 hojas podado (sección 5.7.1, pág. 88).</p>
+  </aside>
+
+  <p class="util">en un comité, un árbol de 4 o 5 hojas se explica en un minuto; uno de 30, no. Podar no es solo una técnica para predecir mejor: también es lo que vuelve <strong>presentable</strong> un modelo. Si tienes que defender una regla de focalización, prefiere el árbol podado.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 3 · Podar">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>No pares el árbol temprano: un corte débil puede preparar uno fuerte. <strong>Crece un árbol grande \(T_0\) y pódalo.</strong></li>
+      <li><strong>Poda por costo y complejidad</strong>: RSS + \(\alpha\) × (número de hojas). \(\alpha\) es el precio de cada hoja, como \(\lambda\) en Lasso.</li>
+      <li>\(\alpha\) se elige con <strong>validación cruzada</strong>; después se poda el árbol hecho con todos los datos de entrenamiento.</li>
+      <li>En scikit-learn: <code>ccp_alpha</code> = \(\alpha / n\).</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \min_{T \subset T_0}\ \sum_{m=1}^{|T|} \ \sum_{i:\, x_i \in R_m} \big(y_i - \hat y_{R_m}\big)^2 \; + \; \alpha\,|T| \]</div>
+    <p class="lee">entre todos los subárboles \(T\) que se obtienen al podar el árbol grande \(T_0\), elige el que hace más pequeña la suma de dos cosas: el error de entrenamiento (la RSS) y el precio \(\alpha\) multiplicado por el número de hojas.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio</th></tr></thead>
+      <tbody>
+        <tr><td>\(T_0\)</td><td>«te cero»</td><td>El árbol grande, sin podar.</td><td>α = 0</td></tr>
+        <tr><td>\(T \subset T_0\)</td><td>«te contenido en te cero»</td><td>Un subárbol: \(T_0\) con algunas ramas cortadas.</td><td>Cada posición del control</td></tr>
+        <tr><td>\(|T|\)</td><td>«tamaño de te»</td><td>El número de hojas (nodos terminales) de \(T\).</td><td>El eje horizontal</td></tr>
+        <tr><td>\(R_m,\ \hat y_{R_m}\)</td><td>«erre eme»</td><td>La hoja \(m\) y su predicción (el promedio).</td><td>Las hojas del dibujo</td></tr>
+        <tr><td>\(\alpha\)</td><td>«alfa»</td><td>El precio por hoja: controla el equilibrio entre ajuste y tamaño.</td><td>El control</td></tr>
+      </tbody>
+    </table></div>
+    <p>El procedimiento completo es el algoritmo 8.1 (diap. 9): <strong>1)</strong> crecer \(T_0\) hasta que las hojas tengan pocos casos; <strong>2)</strong> para cada \(\alpha\), obtener el mejor subárbol; <strong>3)</strong> elegir \(\alpha\) con validación cruzada de \(K\) grupos; <strong>4)</strong> devolver el subárbol de ese \(\alpha\). Con los números del laboratorio: el \(\alpha\) elegido es 5,22 y deja 4 hojas.</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML3, diap. 7 (por qué podar), 8 (poda por costo y complejidad), 9 (algoritmo 8.1), 10 (el árbol de Hitters sin podar), 11 (error de entrenamiento, de validación cruzada y de prueba según el tamaño) y 12 (el árbol podado, de 3 hojas). Los números de esta página no son los de la clase: ISLP hizo su partición en R, y aquí se usa scikit-learn con otra semilla. ISLP, págs. 335–337 (algoritmo 8.1, figuras 8.4 y 8.5). Libro del curso: sección 5.2, págs. 75–78, con el ejemplo de la RENAMU.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 6: Parte 4. Clasificar: el triaje
+     Insumo:    los 297 pacientes de Heart
+     Resultado: la impureza de un nodo (error, Gini, entropía) y la mejor primera pregunta
+     ============================================================ -->
+<section class="parte" id="p4">
+<div class="contenedor">
+  <p class="parte__num">Parte 4</p>
+  <h2>Clasificar: la primera pregunta del triaje</h2>
+  <p class="parte__pregunta">Si la respuesta es «sí» o «no», ¿qué predice cada hoja? ¿Y cómo se mide qué pregunta es mejor?</p>
+
+  <p>En un árbol de clasificación, cada hoja predice la <strong>clase más frecuente</strong> entre sus casos: si en una hoja hay 30 pacientes con enfermedad y 5 sin ella, la hoja dice «sí». La hoja también da una proporción: 30 de 35, un 86 %.</p>
+  <p>Para elegir los cortes, la RSS ya no sirve: no hay números que restar. Se necesita una medida de cuán <strong>mezclado</strong> está un nodo. Un nodo con solo enfermos (o solo sanos) es <strong>puro</strong>; uno mitad y mitad es el más mezclado. La clase presenta tres medidas de esa <strong>impureza</strong> (diap. 14).</p>
+
+  <figure class="lab" id="demo-impureza">
+    <p class="lab__titulo">Laboratorio 6 · ¿Qué tan mezclado está un nodo?</p>
+    <p class="lab__guia">Mueve \(p\), la proporción de pacientes con enfermedad en un nodo. Compara las tres medidas.</p>
+    <canvas id="impureza-lienzo" aria-label="Error de clasificación, índice de Gini y entropía según la proporción"></canvas>
+    <div class="leyenda"><span style="--c:var(--g-serie3)">Error de clasificación</span><span style="--c:var(--g-serie1)">Gini</span><span style="--c:var(--g-serie4)">Entropía</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="impureza-p">Proporción con enfermedad \(p\):</label><input type="range" id="impureza-p" min="0" max="1" step="0.01" value="0.46"><output id="impureza-p-out"></output></div>
+    </div>
+    <div class="lab__controles">
+      <button class="boton boton--hueco" type="button" data-p="0.46">Todos los pacientes (137 de 297)</button>
+      <button class="boton boton--hueco" type="button" data-p="0.5">Mitad y mitad</button>
+      <button class="boton boton--hueco" type="button" data-p="0">Nodo puro</button>
+    </div>
+    <p class="lab__lectura" id="impureza-lectura" aria-live="polite"></p>
+  </figure>
+
+  <p>El <strong>índice de Gini</strong> tiene una lectura sencilla: es la probabilidad de equivocarte si tomas un paciente al azar del nodo y le pones una etiqueta también al azar, con las proporciones del nodo. En un nodo puro nunca te equivocas: Gini = 0. La <strong>entropía</strong> viene de la teoría de la información: mide cuánta sorpresa hay, en promedio, al conocer la clase de un paciente del nodo.</p>
+  <p>Ahora el problema del triaje. Con los 297 pacientes, ¿cuál debería ser la primera pregunta? Prueba cada variable. Para cada una, el laboratorio ya buscó su mejor punto de corte.</p>
+
+  <figure class="lab lab--ancho" id="demo-pregunta">
+    <p class="lab__titulo">Laboratorio 7 · La primera pregunta del triaje</p>
+    <p class="lab__guia">Elige una variable. Las barras muestran cómo reparte su pregunta a los 297 pacientes: rojo, con enfermedad; petróleo, sin enfermedad. Busca la pregunta que deja las dos ramas más puras. Al final, mira el ranking.</p>
+    <div class="lab__controles" id="pregunta-botones" role="group" aria-label="Variable de la primera pregunta"></div>
+    <canvas id="pregunta-lienzo" aria-label="Pacientes con y sin enfermedad en cada rama de la pregunta"></canvas>
+    <p class="lab__lectura" id="pregunta-lectura" aria-live="polite"></p>
+    <div class="lab__controles"><button class="boton boton--hueco" type="button" id="pregunta-ranking">Ver el ranking de las 13 preguntas</button></div>
+    <div class="tabla-desliza" id="pregunta-tabla"></div>
+    <p class="nota-pie">Heart: 297 pacientes sin faltantes; 137 con enfermedad. Thal: prueba de esfuerzo con talio. Ca: vasos principales vistos en la fluoroscopia. ChestPain: tipo de dolor de pecho. Oldpeak: descenso del segmento ST con el ejercicio.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="a9">
+    <p class="caja__titulo">Reto 4.1</p>
+    <p>Según el Gini, ¿cuál es la mejor primera pregunta?</p>
+    <div class="opciones" id="reto-pregunta-opciones">
+      <button class="opcion" type="button" data-pista="Es la segunda: baja el Gini en 0,128. Hay una que baja un poco más.">¿El dolor de pecho es asintomático?</button>
+      <button class="opcion" type="button" data-correcta>¿La prueba con talio salió normal?</button>
+      <button class="opcion" type="button" data-pista="Es la tercera: baja el Gini en 0,116.">¿Se ven 0 vasos en la fluoroscopia (Ca)?</button>
+      <button class="opcion" type="button" data-pista="Ve el ranking: el colesterol baja el Gini solo en 0,012.">¿El colesterol es menor que 273,5?</button>
+    </div>
+    <p class="respuesta">Correcto. «¿Thal es normal?» separa a 164 pacientes, de los que 37 tienen la enfermedad (23 %), y a 133, de los que 100 la tienen (75 %). Baja el Gini de 0,497 a 0,360. Muy cerca quedan el dolor asintomático (0,128) y Ca (0,116). El árbol de Heart de la diap. 15 también empieza con Thal. Fíjate en que el colesterol, que muchos pondrían primero, casi no separa a los pacientes de esta base.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="a10">
+    <p class="caja__titulo">Reto 4.2</p>
+    <p>Un nodo tiene 800 pacientes: 400 con enfermedad y 400 sin ella. Hay dos preguntas posibles:</p>
+    <ul>
+      <li><strong>Pregunta A</strong>: deja una rama con 300 con enfermedad y 100 sin ella, y otra con 100 y 300.</li>
+      <li><strong>Pregunta B</strong>: deja una rama con 200 con enfermedad y 400 sin ella, y otra con 200 y 0.</li>
+    </ul>
+    <p>Las dos se equivocan en 200 de 800 pacientes (25 %). ¿Cuál elige el Gini?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Calcula el Gini de cada rama con 2p(1 − p) y pondéralo por el tamaño de la rama.">La A: sus dos ramas son parecidas</button>
+      <button class="opcion" type="button" data-correcta>La B: deja una rama pura, y el Gini premia eso</button>
+      <button class="opcion" type="button" data-pista="El error de clasificación empata, pero el Gini no.">Ninguna: empatan</button>
+    </div>
+    <p class="respuesta">Correcto. Gini de A: \(0{,}375\). Gini de B: \(\tfrac{600}{800} \times 2 \times \tfrac13 \times \tfrac23 + \tfrac{200}{800} \times 0 = 0{,}333\). El error de clasificación empata en 0,25, porque solo mira la clase ganadora de cada rama. Gini y entropía son curvas, no picos: premian cualquier avance hacia la pureza, y una rama pura ya no necesita más preguntas. Por eso se usan <strong>para elegir cada corte</strong> mientras el árbol crece. Es el ejemplo clásico de Hastie, Tibshirani y Friedman (2009, pág. 309).</p>
+  </aside>
+
+  <p class="util">un árbol de clasificación pequeño es un <strong>protocolo de triaje</strong> escrito a partir de datos: una secuencia de preguntas que cualquier miembro del equipo puede seguir. Antes de usarlo hay que medir cómo se equivoca: cuántos enfermos deja pasar y cuántos sanos manda a una prueba invasiva. Eso es la <a href="leccion-05.html">lección 5</a>: precisión, sensibilidad y curva ROC.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 4 · Clasificar">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Cada hoja de un árbol de clasificación predice la <strong>clase más frecuente</strong> y su proporción.</li>
+      <li>La <strong>impureza</strong> mide cuán mezclado está un nodo: error de clasificación, <strong>Gini</strong> y <strong>entropía</strong>. Las tres valen 0 en un nodo puro.</li>
+      <li>Para elegir cortes se usan Gini o entropía: notan avances que el error de clasificación no ve.</li>
+      <li>En Heart, la mejor primera pregunta por Gini es <strong>«¿la prueba con talio salió normal?»</strong>.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ E = 1 - \max_k\, \hat p_{mk}, \qquad G = \sum_{k=1}^{K} \hat p_{mk}\,(1 - \hat p_{mk}), \qquad D = -\sum_{k=1}^{K} \hat p_{mk} \log \hat p_{mk} \]</div>
+    <p class="lee">en el nodo \(m\), \(\hat p_{mk}\) es la proporción de casos de la clase \(k\). El error de clasificación es la proporción que <em>no</em> es de la clase ganadora. Gini suma, para cada clase, su proporción por la proporción que no es de ella. La entropía suma cada proporción por su logaritmo, con signo menos para que el resultado sea positivo.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio</th></tr></thead>
+      <tbody>
+        <tr><td>\(\hat p_{mk}\)</td><td>«pe sombrero eme ka»</td><td>Proporción de casos de la clase \(k\) en el nodo \(m\).</td><td>\(p\) y \(1 - p\)</td></tr>
+        <tr><td>\(K\)</td><td>«ka»</td><td>Número de clases.</td><td>2: con o sin enfermedad</td></tr>
+        <tr><td>\(E,\ G,\ D\)</td><td>«e, ge, de»</td><td>Error de clasificación, índice de Gini y entropía.</td><td>Las tres curvas</td></tr>
+        <tr><td>\(\log\)</td><td>«logaritmo»</td><td>Logaritmo natural, como en ISLP. Con dos clases, la entropía máxima es \(\log 2 \approx 0{,}693\).</td><td>La curva roja</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los números de Heart, en el nodo inicial \(\hat p = 137/297 = 0{,}461\): \(E = 0{,}461\), \(G = 2 \times 0{,}461 \times 0{,}539 = 0{,}497\) y \(D = 0{,}690\). La mejor pregunta («¿Thal es normal?») baja el Gini en 0,137 (de 0,497 a 0,360).</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML3, diap. 13 (diferencias con los árboles de regresión), diap. 14 (las tres medidas) y diap. 15 (el árbol de Heart, de ISLP, figura 8.6). Dos precisiones con respeto: en la diap. 14 la entropía aparece como «GD»; es \(D\). Y la diap. 14 dice que Gini y entropía «son usados al podar árboles». ISLP (pág. 338) dice que se usan <strong>al construir el árbol, para evaluar cada corte</strong>; para podar puede usarse cualquiera de las tres, y el error de clasificación es preferible si lo que importa es la exactitud final. ISLP, sección 8.1.2, págs. 337–340. Libro del curso: sección 5.3, págs. 79–81.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 7: Parte 5. Bagging
+     Insumo:    200 muestras bootstrap de Heart; 148 pacientes para entrenar y 149 para probar
+     Resultado: la inestabilidad de un árbol, el promedio de muchos árboles y el error fuera de la bolsa
+     ============================================================ -->
+<section class="parte" id="p5">
+<div class="contenedor">
+  <p class="parte__num">Parte 5</p>
+  <h2>Muchos árboles: bagging</h2>
+  <p class="parte__pregunta">Si cambias unos pocos pacientes de la base, ¿obtienes el mismo árbol?</p>
+
+  <p>No siempre. La diap. 16 dice que los árboles son <strong>poco robustos</strong>: un cambio pequeño en los datos puede cambiar mucho el árbol. Si cambia la primera pregunta, cambia todo lo que está debajo. Compruébalo. El laboratorio hace árboles de dos niveles con muestras <strong>bootstrap</strong> de Heart: muestras del mismo tamaño, sacadas con reemplazo (las viste en la <a href="leccion-03.html#p5">lección 3, parte 5</a>).</p>
+
+  <figure class="lab lab--ancho" id="demo-inestable">
+    <p class="lab__titulo">Laboratorio 8 · Otra muestra, otro árbol</p>
+    <p class="lab__guia">Pulsa «Otra muestra»: cada árbol viene de una muestra bootstrap distinta de los mismos 297 pacientes. Abajo, cuántas de 200 muestras empiezan con cada pregunta.</p>
+    <div class="arbol-desliza"><canvas id="inestable-arbol" aria-label="Árbol de dos niveles de una muestra bootstrap"></canvas></div>
+    <div class="lab__controles">
+      <button class="boton" type="button" id="inestable-otra">Otra muestra</button>
+      <button class="boton boton--hueco" type="button" id="inestable-todos">El árbol con todos los datos</button>
+    </div>
+    <p class="lab__lectura" id="inestable-lectura" aria-live="polite"></p>
+    <canvas id="inestable-barras" aria-label="Frecuencia de cada primera pregunta en 200 muestras"></canvas>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="a11">
+    <p class="caja__titulo">Reto 5.1</p>
+    <p>¿Qué muestran las 200 muestras bootstrap?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira las barras: ¿hay una sola?">Siempre sale la misma primera pregunta</button>
+      <button class="opcion" type="button" data-correcta>La primera pregunta cambia de una muestra a otra, y con ella todo el árbol</button>
+      <button class="opcion" type="button" data-pista="Las preguntas que salen son pocas y tienen sentido clínico.">Las preguntas salen al azar, sin patrón</button>
+    </div>
+    <p class="respuesta">Correcto. En 200 muestras, la primera pregunta fue «¿Thal es normal?» en 80, «¿el dolor es asintomático?» en 61 y «¿Ca = 0?» en 43; otras cinco preguntas aparecen en las 16 restantes. Un árbol tiene <strong>varianza alta</strong>: con otra muestra, otro árbol. Las predicciones cambian con él.</p>
+  </aside>
+
+  <h3>La idea: promediar para reducir la varianza</h3>
+  <p>Si un termómetro barato marca la temperatura con un error grande, puedes usar diez termómetros y promediarlos. Los errores de unos compensan los de otros. La diap. 17 lo dice con estadística: si \(Z_1, \dots, Z_n\) son independientes y cada una tiene varianza \(\sigma^2\), su promedio tiene varianza \(\sigma^2/n\).</p>
+  <p>Lo ideal sería tener muchas bases de datos de la misma población, hacer un árbol con cada una y promediar. Pero hay una sola base. La solución es el bootstrap: sacar \(B\) muestras con reemplazo de la base que tienes, hacer un árbol grande (sin podar) con cada una y promediar sus predicciones. Eso es <strong>bagging</strong>, de <em>bootstrap aggregation</em> (Breiman, 1996). En clasificación, el promedio se reemplaza por un <strong>voto de mayoría</strong>: gana la clase que predicen más árboles.</p>
+
+  <h3>Un examen gratis: el error fuera de la bolsa</h3>
+  <p>Una muestra bootstrap de 297 pacientes repite a algunos y deja fuera a otros. ¿A cuántos deja fuera? Cada paciente tiene una probabilidad \(1 - 1/297\) de no salir en cada sorteo, y hay 297 sorteos: \((1 - 1/297)^{297} = 0{,}367\). En las 200 muestras del laboratorio 8 quedó fuera, en promedio, el 37,1 % de los pacientes. Ese tercio es la muestra <strong>fuera de la bolsa</strong> (OOB, <em>out of bag</em>). Para cada paciente, los árboles que no lo vieron pueden votar por él: es un error de prueba que no cuesta datos.</p>
+
+  <figure class="lab lab--ancho" id="demo-bosque">
+    <p class="lab__titulo">Laboratorio 9 · Más árboles, menos error</p>
+    <p class="lab__guia">Error de clasificación según el número de árboles \(B\). Línea continua: error con los 149 pacientes de prueba. Línea punteada: error fuera de la bolsa, calculado solo con los 148 de entrenamiento. Gris: bagging; petróleo: bosque aleatorio (parte 6). Rojo: un solo árbol podado.</p>
+    <canvas id="bosque-lienzo" aria-label="Error de prueba y error fuera de la bolsa según el número de árboles"></canvas>
+    <div class="leyenda"><span style="--c:var(--g-serie3)">Bagging</span><span style="--c:var(--g-serie1)">Bosque aleatorio</span><span style="--c:var(--g-serie4)">Un árbol podado</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="bosque-b">Número de árboles \(B\):</label><input type="range" id="bosque-b" min="1" max="300" step="1" value="1"><output id="bosque-b-out"></output></div>
+    </div>
+    <p class="lab__lectura" id="bosque-lectura" aria-live="polite"></p>
+    <p class="nota-pie">Heart dividido en dos mitades estratificadas (semilla 0): 148 pacientes para entrenar y 149 para probar, con la misma proporción de enfermos. Voto de mayoría, como en la diap. 18; un empate cuenta como «no». Árboles de scikit-learn sin podar.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="a12">
+    <p class="caja__titulo">Reto 5.2</p>
+    <p>Mueve \(B\) de 1 a 300. ¿Qué le pasa al error cuando agregas árboles?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Con 1 árbol, bagging es solo un árbol grande sin podar.">Sube, porque hay más árboles que sobreajustan</button>
+      <button class="opcion" type="button" data-correcta>Baja rápido con los primeros árboles y después se estabiliza</button>
+      <button class="opcion" type="button" data-pista="Compara B = 1 con B = 50.">No cambia</button>
+    </div>
+    <p class="respuesta">Correcto. Con \(B = 1\), bagging es un árbol sin podar y se equivoca en 31,5 % de los pacientes de prueba. Con 300 árboles, en 27,5 %. Agregar árboles no produce sobreajuste: solo hace más estable el promedio. Pasado cierto número, ya no mejora, y el único costo es el tiempo de cálculo. Fíjate también en la línea punteada: el error OOB de bagging (18,2 %) es más bajo que su error de prueba (27,5 %). Las dos son estimaciones con ruido. Con 149 pacientes, cada paciente mueve el error de prueba 0,7 puntos. Con validación cruzada repetida en los 297 pacientes, el bosque aleatorio se equivoca en 17,9 %: esta mitad de prueba salió más difícil que el promedio. Una sola partición es una sola muestra, como viste en la <a href="leccion-04.html#p4">lección 4</a>.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="a13">
+    <p class="caja__titulo">Reto 5.3</p>
+    <p>La diap. 19 dice que una muestra bootstrap «utiliza solo un tercio del total de la muestra». ¿Es así?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Calcula 1 − 0,367.">Sí: usa un tercio y deja fuera dos tercios</button>
+      <button class="opcion" type="button" data-correcta>No: usa cerca de dos tercios (63 %) y deja fuera uno (37 %)</button>
+      <button class="opcion" type="button" data-pista="Una muestra bootstrap tiene el mismo tamaño que la base, pero con repeticiones.">Usa todos los casos</button>
+    </div>
+    <p class="respuesta">Correcto. Es un desliz de la diapositiva: la misma diap. 19 dice después que «el restante tercio» queda fuera y que cada caso recibe unas \(B/3\) predicciones OOB, lo que solo cuadra si la muestra usa dos tercios. ISLP (pág. 345) dice: «cada árbol usa alrededor de dos tercios de las observaciones». La cuenta exacta: dentro, \(1 - 0{,}367 = 63{,}3\,\%\) de los casos distintos.</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 5 · Bagging">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Un árbol tiene <strong>varianza alta</strong>: otra muestra da otro árbol.</li>
+      <li><strong>Bagging</strong>: \(B\) muestras bootstrap, un árbol grande por muestra, y el promedio (regresión) o el voto de mayoría (clasificación).</li>
+      <li>Más árboles no producen sobreajuste; el error se estabiliza.</li>
+      <li>Cada muestra bootstrap deja fuera cerca del 37 % de los casos (\(\approx 1/e\)): el <strong>error OOB</strong> es una validación gratis.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \operatorname{Var}(\bar Z) = \frac{\sigma^2}{n}, \qquad \hat f_{\text{bag}}(x) = \frac{1}{B} \sum_{b=1}^{B} \hat f^{*b}(x), \qquad \Big(1 - \frac{1}{n}\Big)^{n} \xrightarrow[n \to \infty]{} e^{-1} \approx 0{,}368 \]</div>
+    <p class="lee">el promedio de \(n\) números independientes varía \(n\) veces menos que cada uno. Bagging promedia las predicciones de \(B\) árboles, cada uno hecho con una muestra bootstrap. La probabilidad de que un caso no salga en una muestra bootstrap se acerca a \(1/e\).</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio</th></tr></thead>
+      <tbody>
+        <tr><td>\(\hat f^{*b}(x)\)</td><td>«efe sombrero asterisco be»</td><td>La predicción del árbol hecho con la muestra bootstrap \(b\).</td><td>Cada árbol del laboratorio 8</td></tr>
+        <tr><td>\(B\)</td><td>«be mayúscula»</td><td>El número de árboles.</td><td>El control</td></tr>
+        <tr><td>\(\sigma^2\)</td><td>«sigma cuadrado»</td><td>La varianza de una predicción individual.</td><td>Lo que cambia de un árbol a otro</td></tr>
+        <tr><td>\(e\)</td><td>«e»</td><td>El número de Euler, 2,718…</td><td>El 37 % fuera de la bolsa</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los números de Heart: \((1 - 1/297)^{297} = 0{,}367\). Con \(B = 300\), bagging se equivoca en 27,5 % de los pacientes de prueba, y su error OOB es 18,2 %.</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML3, diap. 16 (los árboles no son robustos), 17 (la varianza de un promedio), 18 (\(\hat f_{\text{avg}}\), \(\hat f_{\text{bag}}\) y el voto de mayoría) y 19 (el error fuera de la bolsa). ISLP, sección 8.2.1, págs. 343–345. Libro del curso: sección 5.4.1, págs. 82–83.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 8: Parte 6. El bosque aleatorio
+     Insumo:    los árboles de bagging y del bosque de Heart; su correlación; las importancias
+     Resultado: por qué conviene que los árboles no se parezcan, el jurado de Condorcet y la importancia de las variables
+     ============================================================ -->
+<section class="parte" id="p6">
+<div class="contenedor">
+  <p class="parte__num">Parte 6</p>
+  <h2>El bosque aleatorio: árboles que no se copian</h2>
+  <p class="parte__pregunta">Si casi todos los árboles empiezan con la misma pregunta, ¿qué ganas al promediarlos?</p>
+
+  <p>Poco. Diez termómetros del mismo lote, con el mismo defecto de fábrica, se equivocan todos hacia el mismo lado: promediarlos no corrige el defecto. Con los árboles de bagging pasa algo parecido. Si hay una variable muy fuerte, casi todos los árboles la usan arriba y se parecen entre sí. Sus predicciones están <strong>correlacionadas</strong>.</p>
+  <p>El <strong>bosque aleatorio</strong> (<em>random forest</em>, Breiman, 2001) hace bagging con un cambio: en <strong>cada corte</strong>, el árbol solo puede elegir entre \(m\) variables sorteadas, no entre las \(p\). Lo habitual en clasificación es \(m \approx \sqrt p\). En Heart hay 18 columnas, así que cada corte elige entre 4. A veces la variable fuerte no está en el sorteo, y el árbol tiene que probar otra. Los árboles se vuelven distintos entre sí.</p>
+
+  <figure class="lab" id="demo-correlacion">
+    <p class="lab__titulo">Laboratorio 10 · Promediar árboles parecidos</p>
+    <p class="lab__guia">Mueve \(\rho\), la correlación entre las predicciones de dos árboles. La curva naranja es la varianza del promedio de \(B\) árboles. Las líneas punteadas usan las correlaciones medidas en Heart.</p>
+    <canvas id="correlacion-lienzo" aria-label="Varianza del promedio según el número de árboles y la correlación"></canvas>
+    <div class="leyenda"><span style="--c:var(--g-serie2)">Tu ρ</span><span style="--c:var(--g-serie3)">Bagging en Heart</span><span style="--c:var(--g-serie1)">Bosque aleatorio en Heart</span></div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="correlacion-rho">Correlación \(\rho\):</label><input type="range" id="correlacion-rho" min="0" max="1" step="0.01" value="0.6"><output id="correlacion-rho-out"></output></div>
+    </div>
+    <p class="lab__lectura" id="correlacion-lectura" aria-live="polite"></p>
+    <p class="nota-pie">Correlación medida entre las probabilidades que dan los 300 árboles de cada método a los 149 pacientes de prueba (promedio de todos los pares).</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="a14">
+    <p class="caja__titulo">Reto 6.1</p>
+    <p>Con \(\rho = 0{,}6\), ¿cuánto baja la varianza si pasas de 100 árboles a 1 000?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Con 100 árboles, el segundo término ya es (1 − 0,6)/100 = 0,004.">Diez veces</button>
+      <button class="opcion" type="button" data-correcta>Casi nada: el piso es \(\rho\,\sigma^2 = 0{,}6\,\sigma^2\)</button>
+      <button class="opcion" type="button" data-pista="Revisa la línea horizontal punteada del gráfico.">Llega a cero</button>
+    </div>
+    <p class="respuesta">Correcto. De \(0{,}604\,\sigma^2\) a \(0{,}6004\,\sigma^2\). La parte \(\rho\,\sigma^2\) no depende de \(B\): ningún número de árboles la elimina. Para bajar ese piso hay que bajar \(\rho\). Eso hace el bosque aleatorio: en Heart, la correlación pasa de 0,40 con bagging a 0,37.</p>
+  </aside>
+
+  <aside class="caja caja--filosofia">
+    <p class="caja__titulo">Puente con la filosofía: la sabiduría de los muchos</p>
+    <p><strong>El problema.</strong> Trescientos árboles mediocres votan y aciertan más que el mejor árbol. ¿Por qué un grupo de opinantes regulares puede acertar más que cada uno?</p>
+    <p><strong>La historia.</strong> En 1785, el marqués de Condorcet estudió los jurados. Si cada jurado acierta con una probabilidad mayor que 1/2, y los jurados votan <em>de forma independiente</em>, la probabilidad de que acierte la mayoría crece con el número de jurados y se acerca a 1. Es el <strong>teorema del jurado</strong>. En 1907, Francis Galton publicó en <em>Nature</em> un concurso de una feria de ganado: unas 800 personas estimaron el peso de un buey, y la mediana de las estimaciones (1 207 libras) quedó a menos del 1 % del peso real (1 198 libras).</p>
+    <p><strong>La condición escondida.</strong> El teorema exige independencia. Si todos copian al mismo líder de opinión, el grupo vale lo que vale el líder. Mueve \(\rho\) en el laboratorio: es la probabilidad de que todos los jueces copien a uno solo.</p>
+    <figure class="lab" id="demo-jurado" style="margin:1em 0">
+      <p class="lab__titulo">Laboratorio 11 · El jurado de Condorcet</p>
+      <p class="lab__guia">Cada juez acierta con probabilidad \(p\). La curva naranja: probabilidad de que acierte la mayoría, según el número de jueces y su correlación \(\rho\). Punteada: jueces independientes.</p>
+      <canvas id="jurado-lienzo" aria-label="Probabilidad de que acierte la mayoría según el número de jueces"></canvas>
+      <div class="lab__controles">
+        <div class="lab__control"><label for="jurado-p">Acierto de cada juez \(p\):</label><input type="range" id="jurado-p" min="0.51" max="0.8" step="0.01" value="0.6"><output id="jurado-p-out"></output></div>
+        <div class="lab__control"><label for="jurado-rho">Correlación \(\rho\):</label><input type="range" id="jurado-rho" min="0" max="1" step="0.01" value="0"><output id="jurado-rho-out"></output></div>
+      </div>
+      <p class="lab__lectura" id="jurado-lectura" aria-live="polite"></p>
+    </figure>
+    <p><strong>Por qué te importa.</strong> El bosque aleatorio es un teorema del jurado hecho algoritmo: árboles algo mejores que el azar, que votan, y un sorteo de variables para que no se copien. La misma advertencia vale para las personas: un comité de expertos que leen las mismas fuentes no suma tantas opiniones como parece.</p>
+  </aside>
+
+  <h3>¿Qué variables usa el bosque?</h3>
+  <p>Con 300 árboles ya no hay un árbol que se pueda leer. Lo que se pierde en lectura se recupera en parte con la <strong>importancia de las variables</strong> (diap. 20). La clase usa la importancia por <strong>impureza</strong>: cuánto baja el Gini, sumado en todos los cortes de cada variable y promediado en todos los árboles. Hay otra medida: la importancia por <strong>permutación</strong>. Se baraja una variable en los datos de prueba, como si se borrara su información, y se mide cuánto empeora el bosque.</p>
+
+  <figure class="lab lab--ancho" id="demo-importancia">
+    <p class="lab__titulo">Laboratorio 12 · ¿Qué variables usa el bosque?</p>
+    <p class="lab__guia">Compara las dos medidas. Después agrega una columna de <strong>ruido puro</strong>: números al azar sin ninguna relación con la enfermedad. ¿Qué medida se deja engañar?</p>
+    <canvas id="importancia-lienzo" aria-label="Importancia de cada variable en el bosque aleatorio"></canvas>
+    <div class="lab__controles" role="group" aria-label="Medida">
+      <button class="boton boton--hueco" type="button" data-medida="gini" aria-pressed="true">Por impureza (la de la clase)</button>
+      <button class="boton boton--hueco" type="button" data-medida="perm" aria-pressed="false">Por permutación</button>
+    </div>
+    <div class="lab__controles" role="group" aria-label="Columna de ruido">
+      <button class="boton boton--hueco" type="button" data-ruido="sin" aria-pressed="true">Sin ruido</button>
+      <button class="boton boton--hueco" type="button" data-ruido="con" aria-pressed="false">Con una columna de ruido</button>
+    </div>
+    <p class="lab__lectura" id="importancia-lectura" aria-live="polite"></p>
+    <p class="nota-pie">Promedio de 20 bosques de 300 árboles: validación cruzada de 5 grupos con los 297 pacientes, repetida 4 veces. Cada bosque se mide con el grupo que no vio. Las columnas 0/1 de ChestPain y de Thal se suman (impureza) o se barajan juntas (permutación).</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="a15">
+    <p class="caja__titulo">Reto 6.2</p>
+    <p>Con la columna de ruido, ¿qué medida le da una importancia engañosa?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-correcta>La de impureza: el ruido tiene muchos valores distintos y siempre encuentra cortes que bajan el Gini por azar</button>
+      <button class="opcion" type="button" data-pista="Barajar el ruido no cambia nada: ya era ruido.">La de permutación</button>
+      <button class="opcion" type="button" data-pista="Compara el puesto del ruido en las dos medidas.">Ninguna: las dos lo ponen al final</button>
+    </div>
+    <p class="respuesta">Correcto. Por impureza, el ruido recibe 41 de 100 y queda en el puesto 7 de 14, por encima de ExAng (dolor con el ejercicio) y de Slope, que sí ayudan a predecir. Por permutación, barajar el ruido baja la exactitud solo 0,37 puntos, frente a 5,81 de Ca: queda junto a las variables cuyo aporte no se distingue de cero. Fíjate también en MaxHR y Age: altas por impureza, casi nulas por permutación. La importancia por impureza se calcula con los datos de entrenamiento y favorece a las variables con muchos valores posibles, como las continuas (Strobl y otros, 2007). La de permutación se mide con datos que el bosque no vio. La diap. 20 no menciona este sesgo: antes de presentar un ranking, compáralo con la permutación.</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 6 · Bosque aleatorio">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Promediar predicciones <strong>correlacionadas</strong> reduce poco la varianza: el piso es \(\rho\,\sigma^2\).</li>
+      <li><strong>Bosque aleatorio</strong> = bagging + sorteo de \(m\) variables en cada corte (\(m \approx \sqrt p\) para clasificar). Así los árboles se parecen menos.</li>
+      <li>Si \(m = p\), el bosque aleatorio es bagging.</li>
+      <li>La importancia por <strong>impureza</strong> favorece a las variables continuas; contrástala con la importancia por <strong>permutación</strong>.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \operatorname{Var}\Big(\frac{1}{B}\sum_{b=1}^{B} \hat f^{*b}(x)\Big) = \rho\,\sigma^2 + \frac{1 - \rho}{B}\,\sigma^2, \qquad m \approx \sqrt{p} \]</div>
+    <p class="lee">la varianza del promedio de \(B\) árboles tiene dos partes. La primera, \(\rho\,\sigma^2\), no baja con más árboles. La segunda sí baja con \(B\). El bosque aleatorio sortea \(m\) de las \(p\) variables en cada corte para bajar \(\rho\).</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio</th></tr></thead>
+      <tbody>
+        <tr><td>\(\rho\)</td><td>«ro»</td><td>Correlación entre las predicciones de dos árboles.</td><td>El control del laboratorio 10</td></tr>
+        <tr><td>\(\sigma^2\)</td><td>«sigma cuadrado»</td><td>Varianza de la predicción de un árbol.</td><td>El eje vertical se mide en \(\sigma^2\)</td></tr>
+        <tr><td>\(p,\ m\)</td><td>«pe», «eme»</td><td>Variables disponibles y variables sorteadas en cada corte.</td><td>18 y 4 en Heart</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los números de Heart: con bagging, \(\rho \approx\) 0,40 y 300 árboles dejan 0,40\(\,\sigma^2\); con el bosque, \(\rho \approx\) 0,37 y dejan 0,38\(\,\sigma^2\).</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML3, diap. 20 (importancia de las variables en Heart, de ISLP), 21 (bosque aleatorio y \(m \approx \sqrt p\)) y 22 (error de prueba y OOB de bagging y del bosque según el número de árboles, ISLP, figura 8.8). ISLP, secciones 8.2.1 (importancia, pág. 345) y 8.2.2 (págs. 346–347). Libro del curso: sección 5.4.2, págs. 83–84, y sección 5.5 (SHAP, otra forma de explicar un bosque, págs. 85–86).</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 9: Parte 7. Boosting
+     Insumo:    los 263 jugadores, solo Years; árboles de un corte
+     Resultado: el ajuste que mejora árbol por árbol sobre los residuos, y el papel de λ
+     ============================================================ -->
+<section class="parte" id="p7">
+<div class="contenedor">
+  <p class="parte__num">Parte 7</p>
+  <h2>Boosting: aprender de los errores</h2>
+  <p class="parte__pregunta">Bagging hace muchos árboles independientes. ¿Y si cada árbol nuevo se dedicara a corregir lo que los anteriores hicieron mal?</p>
+
+  <p>Piensa en un estudiante que prepara un examen. Resuelve una práctica, revisa en qué falló y estudia <em>solo eso</em>. Después resuelve otra práctica, revisa los nuevos fallos, y así. Cada repaso es pequeño, pero apunta a lo que falta. Eso es <strong>boosting</strong> (diap. 23): los árboles se hacen <strong>uno después de otro</strong>, y cada uno se ajusta a los <strong>residuos</strong> del modelo actual, no a la variable \(y\).</p>
+  <p>Hay tres perillas. \(B\): cuántos árboles. \(d\): cuántos cortes tiene cada árbol (árboles pequeños, a veces de un solo corte). \(\lambda\): qué fracción de cada árbol se suma, la <strong>tasa de aprendizaje</strong>. Con \(\lambda\) pequeño, el modelo aprende despacio y con cuidado.</p>
+
+  <figure class="lab lab--ancho" id="demo-boosting">
+    <p class="lab__titulo">Laboratorio 13 · Boosting, árbol por árbol</p>
+    <p class="lab__guia">Izquierda: los jugadores (Years y logaritmo del salario) y el modelo actual. Derecha: los residuos del modelo y, en naranja, el árbol de un corte que mejor los explica. Agrega árboles y mira cómo el modelo se acerca a los datos. Después cambia \(\lambda\).</p>
+    <div class="lab__dos">
+      <canvas id="boosting-lienzo" aria-label="Modelo de boosting sobre los datos"></canvas>
+      <canvas id="boosting-residuos" aria-label="Residuos y el árbol siguiente"></canvas>
+    </div>
+    <div class="lab__controles">
+      <button class="boton" type="button" id="boosting-1">+1 árbol</button>
+      <button class="boton boton--hueco" type="button" id="boosting-10">+10</button>
+      <button class="boton boton--hueco" type="button" id="boosting-100">+100</button>
+      <button class="boton boton--hueco" type="button" id="boosting-cero">Volver a empezar</button>
+    </div>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="boosting-lambda">Tasa de aprendizaje \(\lambda\):</label><input type="range" id="boosting-lambda" min="0.01" max="1" step="0.01" value="0.1"><output id="boosting-lambda-out"></output></div>
+    </div>
+    <p class="lab__lectura" id="boosting-lectura" aria-live="polite"></p>
+    <p class="nota-pie">El modelo empieza en el promedio, como scikit-learn; la diap. 24 empieza en 0 y llega al mismo lugar con algunos árboles más. Con λ = 0,1 y 20 árboles, el MSE de entrenamiento coincide con <code>GradientBoostingRegressor(max_depth=1)</code>. Cambiar λ reinicia el modelo.</p>
+  </figure>
+
+  <aside class="caja caja--reto" data-reto="a16">
+    <p class="caja__titulo">Reto 7.1</p>
+    <p>Agrega 10 árboles con \(\lambda = 1\) y después con \(\lambda = 0{,}1\). ¿Qué diferencia ves?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Con λ = 1, cada árbol se suma entero.">Con λ = 0,1 el modelo avanza más rápido</button>
+      <button class="opcion" type="button" data-correcta>Con λ = 1 el modelo salta enseguida; con λ = 0,1 avanza en pasos pequeños y necesita más árboles</button>
+      <button class="opcion" type="button" data-pista="Mira el MSE de entrenamiento con B = 10 en los dos casos.">No hay diferencia</button>
+    </div>
+    <p class="respuesta">Correcto. \(\lambda\) es como el tamaño del paso del descenso de gradiente de la <a href="leccion-01.html">lección 1</a>: pasos grandes llegan rápido pero se pasan; pasos pequeños avanzan con cuidado. Con un \(\lambda\) pequeño se necesitan más árboles, pero el modelo suele predecir mejor casos nuevos. ISLP sugiere valores como 0,01 o 0,001.</p>
+  </aside>
+
+  <aside class="caja caja--reto" data-reto="a17">
+    <p class="caja__titulo">Reto 7.2</p>
+    <p>En bagging, agregar árboles no producía sobreajuste. ¿Y en boosting?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="En bagging, cada árbol nuevo es otra opinión independiente. En boosting, cada árbol persigue los residuos que quedan.">Tampoco: más árboles siempre es mejor</button>
+      <button class="opcion" type="button" data-correcta>Sí puede: cada árbol nuevo persigue los residuos, y al final persigue el ruido</button>
+      <button class="opcion" type="button" data-pista="Pulsa «+100» varias veces y mira el MSE de entrenamiento.">Boosting no puede ajustar más los datos</button>
+    </div>
+    <p class="respuesta">Correcto. Si sigues sumando árboles, el MSE de entrenamiento sigue bajando, porque el modelo empieza a explicar el ruido de cada jugador. Por eso en boosting \(B\) se elige con validación cruzada, igual que \(\alpha\) al podar (ISLP, pág. 348).</p>
+  </aside>
+
+  <p class="util">la diap. 1 cita a Leo Breiman (1996): AdaBoost con árboles es «el mejor clasificador listo para usar del mundo». Treinta años después, las versiones modernas del boosting de árboles (por ejemplo, <code>HistGradientBoosting</code> de scikit-learn, XGBoost o LightGBM) siguen ganando muchas competencias con datos de tablas, como los de encuestas y registros administrativos. Si en tu trabajo predices algo con una tabla de Excel grande, boosting es un buen candidato.</p>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 7 · Boosting">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li><strong>Boosting</strong>: árboles pequeños, hechos <strong>uno después de otro</strong>, cada uno ajustado a los <strong>residuos</strong> del modelo actual.</li>
+      <li>Tres perillas: \(B\) (árboles), \(d\) (cortes por árbol) y \(\lambda\) (tasa de aprendizaje).</li>
+      <li>A diferencia de bagging, boosting <strong>sí puede sobreajustar</strong> si \(B\) es muy grande: elige \(B\) con validación cruzada.</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--formula">
+    <p class="caja__titulo">La fórmula</p>
+    <div class="formula-grande">\[ \hat f(x) = 0,\ r_i = y_i; \qquad \text{para } b = 1,\dots,B:\ \ \hat f(x) \leftarrow \hat f(x) + \lambda \hat f^{b}(x),\ \ r_i \leftarrow r_i - \lambda \hat f^{b}(x_i); \qquad \hat f(x) = \sum_{b=1}^{B} \lambda\, \hat f^{b}(x) \]</div>
+    <p class="lee">empieza con un modelo que predice 0 y con residuos iguales a \(y\). En cada vuelta, ajusta un árbol pequeño \(\hat f^b\) (con \(d\) cortes) a los residuos, suma al modelo una fracción \(\lambda\) de ese árbol y resta esa misma fracción de los residuos. El modelo final es la suma de todos los árboles encogidos.</p>
+    <div class="tabla-desliza"><table class="simbolos">
+      <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th><th>En el laboratorio</th></tr></thead>
+      <tbody>
+        <tr><td>\(r_i\)</td><td>«erre sub i»</td><td>El residuo del caso \(i\): lo que el modelo todavía no explica.</td><td>Los puntos rojos de la derecha</td></tr>
+        <tr><td>\(\hat f^{b}\)</td><td>«efe sombrero be»</td><td>El árbol \(b\), ajustado a los residuos.</td><td>La escalera naranja</td></tr>
+        <tr><td>\(\lambda\)</td><td>«lambda»</td><td>La tasa de aprendizaje: qué fracción del árbol se suma.</td><td>El control</td></tr>
+        <tr><td>\(d\)</td><td>«de»</td><td>Cortes por árbol (\(d = 1\): un solo corte, un «tocón»).</td><td>Siempre 1 aquí</td></tr>
+        <tr><td>\(\leftarrow\)</td><td>«se reemplaza por»</td><td>Actualizar un valor con el resultado de la derecha.</td><td>Cada clic</td></tr>
+      </tbody>
+    </table></div>
+    <p>Con los números del laboratorio: el primer árbol corta en Years &lt; 4,5, igual que el árbol de la parte 1. Con \(\lambda = 0{,}1\), el modelo suma solo un 10 % de su corrección; después de 20 árboles, el MSE de entrenamiento es 0,405.</p>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML3, diap. 1 (la frase de Breiman), 23 (la idea), 24 (el algoritmo de boosting para árboles de regresión, el algoritmo 8.2 de ISLP) y 25 (boosting con profundidad 1 y 2 frente al bosque aleatorio, en datos de expresión genética de ISLP, figura 8.11). ISLP, sección 8.2.3, págs. 347–350. Libro del curso: sección 5.4.3, págs. 84–85, y apéndice B (AdaBoost, desde la pág. 204).</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 10: Parte 8. ¿Quién gana?
+     Insumo:    200 particiones de Hitters (lección 4 + árboles) y la tabla 1 de Mullainathan y Spiess (2017)
+     Resultado: la comparación en la misma cancha y la lectura de la aplicación de la clase
+     ============================================================ -->
+<section class="parte" id="p8">
+<div class="contenedor">
+  <p class="parte__num">Parte 8</p>
+  <h2>¿Quién gana? La misma cancha</h2>
+  <p class="parte__pregunta">Con tantos métodos, ¿cuál predice mejor el salario de un jugador nuevo?</p>
+
+  <p>La <a href="leccion-04.html#p4">lección 4</a> comparó el promedio, mínimos cuadrados (MCO), Ridge y Lasso en 200 particiones distintas de Hitters: 80 % para entrenar y 20 % para probar, con las semillas 0 a 199. Aquí se agregan cuatro métodos de árboles <strong>en las mismas 200 particiones</strong>: un árbol podado con validación cruzada, bagging, bosque aleatorio y boosting. La respuesta es el salario en miles de dólares, como en la lección 4, para que los errores se puedan comparar.</p>
+
+  <figure class="lab lab--ancho" id="demo-cancha">
+    <p class="lab__titulo">Laboratorio 14 · La misma cancha</p>
+    <p class="lab__guia">Cada punto es el error de prueba de un modelo en una partición. La raya negra es la mediana de las 200. La línea naranja une los 8 errores de una misma partición: muévela y mira cómo cambia el ganador. Abajo, compara dos modelos partición por partición.</p>
+    <canvas id="cancha-lienzo" aria-label="Error de prueba de 8 modelos en 200 particiones"></canvas>
+    <div class="lab__controles">
+      <div class="lab__control"><label for="cancha-particion">Partición:</label><input type="range" id="cancha-particion" min="0" max="199" step="1" value="42"><output id="cancha-particion-out"></output></div>
+    </div>
+    <div class="lab__controles">
+      <label for="cancha-a">¿Cuántas veces gana</label> <select id="cancha-a"></select> <label for="cancha-b">a</label> <select id="cancha-b"></select>?
+    </div>
+    <p class="lab__lectura" id="cancha-lectura" aria-live="polite"></p>
+    <p class="nota-pie">Árbol podado: <code>ccp_alpha</code> elegido con 5 grupos. Bagging: 200 árboles con las 19 variables. Bosque: 200 árboles, 1/3 de las variables en cada corte (6 de 19). Boosting: 500 árboles de profundidad 3, λ = 0,01. Errores mayores que 300 mil se dibujan en el borde.</p>
+  </figure>
+
+  <div class="tabla-desliza">
+  <table class="datos" id="modelos-tabla">
+    <thead><tr><th>Modelo</th><th>Mediana del error de prueba (MSE)</th><th>Particiones en que gana a MCO</th><th>Particiones en que gana a Lasso</th><th>Particiones en que es el mejor de los 8</th></tr></thead>
+    <tbody>
+      <tr><td>Promedio (sin variables)</td><td>196 602</td><td>8</td><td>7</td><td>0</td></tr>
+      <tr><td>MCO</td><td>109 966</td><td>—</td><td>78</td><td>3</td></tr>
+      <tr><td>Ridge</td><td>116 635</td><td>116</td><td>88</td><td>1</td></tr>
+      <tr><td>Lasso</td><td>115 768</td><td>122</td><td>—</td><td>2</td></tr>
+      <tr><td>Árbol podado</td><td>129 016</td><td>66</td><td>58</td><td>1</td></tr>
+      <tr><td>Bagging</td><td>75 684</td><td>193</td><td>198</td><td>49</td></tr>
+      <tr class="gana"><td>Bosque aleatorio</td><td>74 360</td><td>193</td><td>197</td><td>78</td></tr>
+      <tr><td>Boosting</td><td>80 475</td><td>179</td><td>185</td><td>66</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <aside class="caja caja--reto" data-reto="a18">
+    <p class="caja__titulo">Reto 8.1</p>
+    <p>¿Qué muestra la comparación?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Mira su mediana en la tabla: es peor que la de MCO, y le gana a MCO en solo 66 de 200 particiones.">Un árbol podado gana a todos</button>
+      <button class="opcion" type="button" data-correcta>Los métodos que juntan muchos árboles ganan con claridad; un árbol solo pierde contra los modelos lineales</button>
+      <button class="opcion" type="button" data-pista="En la lección 4, Lasso solo competía con modelos lineales. Mira cuántas veces le gana el bosque.">Lasso sigue siendo el mejor, como en la lección 4</button>
+    </div>
+    <p class="respuesta">Correcto. El bosque aleatorio tiene la mediana más baja (74 360) y le gana a Lasso en 197 de 200 particiones; bagging y boosting quedan cerca. Un solo árbol podado (mediana 129 016) pierde contra MCO en 134 de 200. Es lo que dice la diap. 1: un árbol solo no suele competir; muchos árboles juntos, sí. Pero ni el bosque gana siempre: es el mejor de los 8 en 78 particiones, y boosting en 66. En Hitters la ventaja de los bosques es grande (un tercio menos de error que MCO), porque el salario sigue reglas con umbrales, como la de los 5 años. En los datos de viviendas que vienen ahora, la ventaja es pequeña.</p>
+  </aside>
+
+  <h3>La aplicación de la clase: el precio de las viviendas</h3>
+  <p>La clase termina con el artículo de Sendhil Mullainathan y Jann Spiess (2017) en el <em>Journal of Economic Perspectives</em>. Usaron 10 000 viviendas de la <em>American Housing Survey</em> de 2011 para entrenar y 41 808 para probar, con 150 variables, y predijeron el logaritmo del valor de la vivienda. Esta es su tabla 1 (diap. 28):</p>
+  <div class="tabla-desliza">
+  <table class="datos" id="mys-tabla">
+    <thead><tr><th>Método</th><th>\(R^2\) en entrenamiento</th><th>\(R^2\) en la muestra de prueba</th><th>Intervalo al 95 %</th></tr></thead>
+    <tbody>
+      <tr><td>Mínimos cuadrados (MCO)</td><td>47,3 %</td><td>41,7 %</td><td>39,7 % a 43,7 %</td></tr>
+      <tr><td>Árbol de regresión, afinado por profundidad</td><td>39,6 %</td><td>34,5 %</td><td>32,6 % a 36,5 %</td></tr>
+      <tr><td>Lasso</td><td>46,0 %</td><td>43,3 %</td><td>41,5 % a 45,2 %</td></tr>
+      <tr class="gana"><td>Bosque aleatorio</td><td>85,1 %</td><td>45,5 %</td><td>43,6 % a 47,5 %</td></tr>
+      <tr class="gana"><td>Combinación de métodos (<em>ensemble</em>)</td><td>80,4 %</td><td>45,9 %</td><td>44,0 % a 47,9 %</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Tres lecturas. <strong>Uno:</strong> un árbol solo pierde contra MCO (34,5 % frente a 41,7 %), como advierte la diap. 1. <strong>Dos:</strong> el bosque y la combinación ganan, pero por unos 4 puntos: el machine learning mejora la predicción, no hace milagros. <strong>Tres:</strong> el bosque explica el 85,1 % en entrenamiento y el 45,5 % en prueba. Si lo juzgaras con los datos de entrenamiento, creerías que es el doble de bueno de lo que es. En el apéndice del artículo (diap. 30), un árbol con boosting llega al 43,8 %.</p>
+
+  <aside class="caja caja--reto" data-reto="a19">
+    <p class="caja__titulo">Reto 8.2</p>
+    <p>El bosque aleatorio tiene un \(R^2\) de 85,1 % en entrenamiento y de 45,5 % en prueba. ¿Qué concluyes?</p>
+    <div class="opciones">
+      <button class="opcion" type="button" data-pista="Con un R² tan distinto entre las dos muestras, ¿cuál refleja lo que pasará con viviendas nuevas?">Que el bosque es el mejor, con 85,1 %</button>
+      <button class="opcion" type="button" data-correcta>Que solo el error de prueba sirve para comparar; con él, el bosque gana por poco</button>
+      <button class="opcion" type="button" data-pista="45,5 % es más que el 41,7 % de MCO en la misma muestra de prueba.">Que el bosque es peor que MCO</button>
+    </div>
+    <p class="respuesta">Correcto. Un bosque de árboles grandes casi memoriza los datos de entrenamiento: su \(R^2\) de entrenamiento no dice nada sobre casos nuevos. Es la lección 3 otra vez, ahora con números de un artículo publicado. Mullainathan y Spiess también advierten que estos métodos sirven para <em>predecir</em> (\(\hat y\)), no para estimar el efecto de una variable (\(\hat\beta\)): eso sigue siendo trabajo de la econometría.</p>
+  </aside>
+
+  <aside class="caja caja--recuerda" data-origen="Parte 8 · ¿Quién gana?">
+    <p class="caja__titulo">Recuerda</p>
+    <ul>
+      <li>Compara los modelos <strong>en la misma cancha</strong>: las mismas particiones y el error de prueba, nunca el de entrenamiento.</li>
+      <li>Un árbol solo suele perder contra los modelos lineales; bosques y boosting suelen ganar, por poco.</li>
+      <li>El ganador cambia de una partición a otra: un solo número de error no basta.</li>
+      <li>Predecir \(\hat y\) no es estimar \(\hat\beta\) (Mullainathan y Spiess, 2017).</li>
+    </ul>
+  </aside>
+
+  <aside class="caja caja--clase">
+    <p class="caja__titulo">En la clase</p>
+    <p>ML3, diap. 26 (el artículo y sus datos), 27 (un árbol poco profundo del valor de la vivienda), 28 (tabla 1), 29 (afinar la profundidad del árbol y tres parámetros del bosque), 30 (tabla del apéndice, con el árbol con boosting) y 31 (tabla 2: cada método y su perilla de complejidad). Mullainathan y Spiess (2017), págs. 87–106.</p>
+  </aside>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 11: Parte 9. El código, proceso por proceso
+     Insumo:    Hitters.csv y Heart.csv
+     Resultado: mapa de procesos, bloques con su cambio antes → después y traducción a Excel
+     ============================================================ -->
+<section class="parte" id="p9">
+<div class="contenedor">
+  <p class="parte__num">Parte 9</p>
+  <h2>El código, proceso por proceso</h2>
+  <p class="parte__pregunta">¿Qué le hace cada línea a la tabla, y cómo se escribe en Python todo lo anterior?</p>
+
+  <p>Esta parte sigue tres reglas: primero un <strong>mapa de procesos</strong> (insumo → método → resultado); después cada bloque con su cambio <strong>antes → después</strong>; al final, la <strong>traducción</strong> a la idea y a Excel. El código completo, con las comprobaciones, está en <code>fuente/datos_leccion_06.py</code>.</p>
+
+  <h3>9.1 El mapa de procesos</h3>
+  <div class="tabla-desliza">
+  <table class="datos mapa-procesos">
+    <thead><tr><th>N.º</th><th>Proceso</th><th>Insumo</th><th>Método</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Cargar y limpiar</td><td>Hitters.csv, Heart.csv</td><td>Leer; quitar filas sin respuesta o con faltantes</td><td>263 jugadores; 297 pacientes</td></tr>
+      <tr><td>2</td><td>Árbol de 3 hojas</td><td>Years, Hits, ln(Salary)</td><td><code>DecisionTreeRegressor(max_leaf_nodes=3)</code></td><td>Cortes 4,5 y 117,5; hojas 5,11, 6,00 y 6,74</td></tr>
+      <tr><td>3</td><td>Podar</td><td>19 variables; 131 para entrenar, 132 para probar</td><td>Camino de poda + validación cruzada de 6 grupos</td><td>El α elegido y su árbol</td></tr>
+      <tr><td>4</td><td>Preparar Heart</td><td>297 pacientes</td><td><code>get_dummies</code>; dividir en dos mitades estratificadas</td><td>18 columnas; 148 y 149 pacientes</td></tr>
+      <tr><td>5</td><td>Árbol de clasificación</td><td>Heart de entrenamiento</td><td><code>DecisionTreeClassifier</code> + poda con validación cruzada</td><td>Un árbol podado y su error de prueba</td></tr>
+      <tr><td>6</td><td>Bagging y bosque</td><td>Heart de entrenamiento</td><td><code>RandomForestClassifier</code> con <code>max_features=None</code> o <code>"sqrt"</code></td><td>Errores de prueba y OOB; importancias</td></tr>
+      <tr><td>7</td><td>Boosting</td><td>Hitters de entrenamiento</td><td><code>GradientBoostingRegressor</code></td><td>Error de prueba</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>9.2 Los bloques, con su cambio</h3>
+  <p><strong>Procesos 1 y 2: cargar, limpiar y el árbol de la diap. 2.</strong></p>
+<pre class="codigo" data-lenguaje="Python"><span class="com"># --- Paquetes (instalar una vez por computadora: pip install pandas numpy scikit-learn) ---</span>
+<span class="clave">import</span> numpy <span class="clave">as</span> np                    <span class="com"># numpy: el logaritmo</span>
+<span class="clave">import</span> pandas <span class="clave">as</span> pd                   <span class="com"># pandas: leer el CSV y trabajar la tabla</span>
+<span class="clave">from</span> sklearn.tree <span class="clave">import</span> DecisionTreeRegressor, export_text   <span class="com"># scikit-learn: el árbol y su texto</span>
+
+<span class="com"># PROCESO 1: cargar y quitar a los jugadores sin salario</span>
+<span class="com">#   Antes: 322 filas × 21 columnas | Después: 263 filas (59 sin salario fuera)</span>
+hitters = pd.read_csv(<span class="cad">"Hitters.csv"</span>)
+hitters = hitters.dropna(subset=[<span class="cad">"Salary"</span>])
+hitters[<span class="cad">"logS"</span>] = np.log(hitters[<span class="cad">"Salary"</span>])   <span class="com"># una columna más: el logaritmo del salario</span>
+
+<span class="com"># PROCESO 2: el árbol de 3 hojas con Years y Hits</span>
+<span class="com">#   fit no cambia la tabla: busca los cortes y guarda el promedio de cada hoja</span>
+arbol_3 = DecisionTreeRegressor(max_leaf_nodes=<span class="num">3</span>, random_state=<span class="num">0</span>)
+arbol_3.fit(hitters[[<span class="cad">"Years"</span>, <span class="cad">"Hits"</span>]], hitters[<span class="cad">"logS"</span>])
+<span class="clave">print</span>(export_text(arbol_3, feature_names=[<span class="cad">"Years"</span>, <span class="cad">"Hits"</span>]))
+<span class="com"># |--- Years &lt;= 4.50</span>
+<span class="com"># |   |--- value: [5.11]</span>
+<span class="com"># |--- Years &gt;  4.50</span>
+<span class="com"># |   |--- Hits &lt;= 117.50</span>
+<span class="com"># |   |   |--- value: [6.00]</span>
+<span class="com"># |   |--- Hits &gt;  117.50</span>
+<span class="com"># |   |   |--- value: [6.74]</span></pre>
+
+  <div class="antes-despues">
+    <div><b>Antes</b><br>Jugador con Years = 7 y Hits = 150</div><span>→</span><div><b>Después</b><br><code>arbol_3.predict</code> → 6,740 → \(e^{6{,}740} \approx\) 845 mil dólares</div>
+  </div>
+
+  <p><strong>Proceso 3: podar con validación cruzada.</strong></p>
+<pre class="codigo" data-lenguaje="Python"><span class="clave">from</span> sklearn.model_selection <span class="clave">import</span> train_test_split, GridSearchCV, KFold
+
+<span class="com"># Las 19 variables: League, Division y NewLeague pasan a columnas 0/1</span>
+<span class="com">#   Antes: 263 filas × 20 columnas con 3 de texto | Después: 263 × 19 números + la respuesta</span>
+X = pd.get_dummies(hitters.drop(columns=[<span class="cad">"Unnamed: 0"</span>, <span class="cad">"Salary"</span>, <span class="cad">"logS"</span>]), drop_first=<span class="clave">True</span>, dtype=<span class="cad">"int"</span>)
+y = hitters[<span class="cad">"logS"</span>]
+X_ent, X_pru, y_ent, y_pru = train_test_split(X, y, test_size=<span class="num">0.5</span>, random_state=<span class="num">3</span>)   <span class="com"># 131 y 132 filas</span>
+
+<span class="com"># 3.1 El camino de poda: los α donde T0 pierde una rama (scikit-learn los da divididos entre n)</span>
+grande = DecisionTreeRegressor(random_state=<span class="num">0</span>)                 <span class="com"># T0: crece hasta que cada hoja es pura</span>
+alfas = grande.cost_complexity_pruning_path(X_ent, y_ent).ccp_alphas
+
+<span class="com"># 3.2 Elegir α con validación cruzada de 6 grupos; GridSearchCV reentrena al final con las 131 filas</span>
+busqueda = GridSearchCV(grande, {<span class="cad">"ccp_alpha"</span>: alfas}, cv=KFold(<span class="num">6</span>, shuffle=<span class="clave">True</span>, random_state=<span class="num">0</span>),
+                        scoring=<span class="cad">"neg_mean_squared_error"</span>).fit(X_ent, y_ent)
+podado = busqueda.best_estimator_
+<span class="clave">print</span>(podado.get_n_leaves())                                   <span class="com"># hojas del árbol podado</span></pre>
+
+  <p><strong>Procesos 4 a 6: Heart, bagging y bosque aleatorio.</strong></p>
+<pre class="codigo" data-lenguaje="Python"><span class="clave">from</span> sklearn.ensemble <span class="clave">import</span> RandomForestClassifier
+<span class="clave">from</span> sklearn.inspection <span class="clave">import</span> permutation_importance
+
+<span class="com"># PROCESO 4: 303 → 297 pacientes; ChestPain y Thal pasan a columnas 0/1</span>
+heart = pd.read_csv(<span class="cad">"Heart.csv"</span>).dropna()                  <span class="com"># Antes: 303 filas | Después: 297 (4 sin Ca, 2 sin Thal)</span>
+Xc = pd.get_dummies(heart.drop(columns=[<span class="cad">"Unnamed: 0"</span>, <span class="cad">"AHD"</span>]), columns=[<span class="cad">"ChestPain"</span>, <span class="cad">"Thal"</span>], dtype=<span class="cad">"int"</span>)
+yc = (heart[<span class="cad">"AHD"</span>] == <span class="cad">"Yes"</span>).astype(int)                    <span class="com"># «Yes» → 1, «No» → 0</span>
+Xc_ent, Xc_pru, yc_ent, yc_pru = train_test_split(Xc, yc, test_size=<span class="num">0.5</span>, random_state=<span class="num">0</span>, stratify=yc)
+
+<span class="com"># PROCESO 6: bagging = bosque con todas las variables en cada corte; bosque = √p variables</span>
+bagging = RandomForestClassifier(n_estimators=<span class="num">300</span>, max_features=<span class="clave">None</span>, oob_score=<span class="clave">True</span>, random_state=<span class="num">1</span>).fit(Xc_ent, yc_ent)
+bosque  = RandomForestClassifier(n_estimators=<span class="num">300</span>, max_features=<span class="cad">"sqrt"</span>, oob_score=<span class="clave">True</span>, random_state=<span class="num">1</span>).fit(Xc_ent, yc_ent)
+<span class="clave">print</span>(<span class="num">1</span> - bosque.oob_score_)                                  <span class="com"># error fuera de la bolsa</span>
+<span class="clave">print</span>((bosque.predict(Xc_pru) != yc_pru).mean())             <span class="com"># error de prueba</span>
+
+<span class="com"># Importancia por impureza (la de la clase) y por permutación (con los datos de prueba)</span>
+impureza = pd.Series(bosque.feature_importances_, index=Xc.columns).sort_values()
+permutacion = permutation_importance(bosque, Xc_pru, yc_pru, n_repeats=<span class="num">30</span>, random_state=<span class="num">0</span>)</pre>
+
+  <p><strong>Proceso 7: boosting.</strong></p>
+<pre class="codigo" data-lenguaje="Python"><span class="clave">from</span> sklearn.ensemble <span class="clave">import</span> GradientBoostingRegressor
+
+<span class="com"># B = n_estimators, λ = learning_rate, d = profundidad (max_depth=1 es un solo corte)</span>
+boosting = GradientBoostingRegressor(n_estimators=<span class="num">500</span>, learning_rate=<span class="num">0.01</span>, max_depth=<span class="num">3</span>, random_state=<span class="num">0</span>)
+boosting.fit(X_ent, y_ent)
+<span class="com"># staged_predict da la predicción después de 1, 2, …, B árboles: sirve para elegir B</span>
+errores = [((y_pru - p) ** <span class="num">2</span>).mean() <span class="clave">for</span> p <span class="clave">in</span> boosting.staged_predict(X_pru)]</pre>
+
+  <h3>9.3 La traducción: Python, idea y Excel</h3>
+  <div class="tabla-desliza">
+  <table class="datos traduccion">
+    <thead><tr><th>Python</th><th>Idea o fórmula de esta lección</th><th>En Excel sería…</th></tr></thead>
+    <tbody>
+      <tr><td><code>DecisionTreeRegressor().fit()</code></td><td>Cajas que minimizan la RSS (parte 1)</td><td>Tabla dinámica con grupos elegidos a mano y <code>PROMEDIO</code> por grupo</td></tr>
+      <tr><td><code>export_text</code>, <code>plot_tree</code></td><td>Leer las reglas del árbol</td><td><code>=SI(B2&lt;4,5; 5,11; SI(C2&lt;117,5; 6,00; 6,74))</code></td></tr>
+      <tr><td><code>max_leaf_nodes</code>, <code>min_samples_leaf</code></td><td>Cuándo parar de crecer (parte 2)</td><td>No lo trae</td></tr>
+      <tr><td><code>cost_complexity_pruning_path</code>, <code>ccp_alpha</code></td><td>Poda: RSS + α·|T| (parte 3); <code>ccp_alpha</code> = α/n</td><td>No lo trae</td></tr>
+      <tr><td><code>criterion="gini"</code> o <code>"entropy"</code></td><td>Impureza de un nodo (parte 4)</td><td><code>=2*p*(1-p)</code> con <code>p = CONTAR.SI(…)/CONTAR(…)</code></td></tr>
+      <tr><td><code>RandomForestClassifier(max_features=None)</code></td><td>Bagging (parte 5)</td><td>No lo trae (cada árbol sería una hoja con <code>ALEATORIO.ENTRE</code>)</td></tr>
+      <tr><td><code>max_features="sqrt"</code></td><td>Bosque aleatorio: \(m \approx \sqrt p\) (parte 6)</td><td>No lo trae</td></tr>
+      <tr><td><code>oob_score=True</code></td><td>Error fuera de la bolsa</td><td>No lo trae</td></tr>
+      <tr><td><code>feature_importances_</code>, <code>permutation_importance</code></td><td>Importancia por impureza y por permutación</td><td>Barajar una columna con <code>ALEATORIO</code> + <code>ORDENAR</code> y recalcular</td></tr>
+      <tr><td><code>GradientBoostingRegressor(learning_rate, n_estimators, max_depth)</code></td><td>Boosting: \(\lambda\), \(B\), \(d\) (parte 7)</td><td>No lo trae</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>9.4 Lo que conviene saber y la clase no dijo</h3>
+  <ul>
+    <li><strong>En scikit-learn, el bosque de regresión es bagging si no dices nada.</strong> <code>RandomForestRegressor</code> usa por defecto <code>max_features=1.0</code>: todas las variables en cada corte. Para un bosque aleatorio de verdad hay que escribir, por ejemplo, <code>max_features=1/3</code> (ISLP sugiere \(p/3\) para regresión). <code>RandomForestClassifier</code> sí usa \(\sqrt p\) por defecto.</li>
+    <li><strong>scikit-learn no vota: promedia probabilidades.</strong> La diap. 18 describe el voto de mayoría. <code>predict</code> de scikit-learn promedia las probabilidades de los árboles y elige la clase con el promedio más alto. Casi siempre da lo mismo; en Heart, con 300 árboles, los dos dan el mismo error de prueba: 24,2 %.</li>
+    <li><strong>scikit-learn no acepta texto.</strong> Un árbol podría cortar «ChestPain = asintomático» directamente, pero <code>DecisionTreeClassifier</code> necesita números: por eso se usan columnas 0/1.</li>
+    <li><strong>Para buscar en inglés:</strong> las diapositivas escriben <em>prunning</em> y <em>boostrap</em>; los términos son <em>pruning</em> y <em>bootstrap</em>.</li>
+  </ul>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 12: Cierre. Cómo encaja todo
+     Insumo:    las ocho partes
+     Resultado: el camino de un modelo de árboles y los puentes con las otras lecciones
+     ============================================================ -->
+<section class="parte" id="cierre">
+<div class="contenedor">
+  <p class="parte__num">Cierre</p>
+  <h2>Cómo encaja todo</h2>
+  <p>Todo lo de esta lección responde a un solo problema: <strong>un árbol es fácil de leer, pero predice con mucha varianza</strong>. Cada método ataca ese problema de otra forma:</p>
+  <ol class="flujo lab--ancho">
+    <li class="flujo__paso"><b>1 · Un árbol</b>Cajas que minimizan la RSS o la impureza.<small>Partes 1, 2 y 4: fácil de leer, varianza alta.</small></li>
+    <li class="flujo__paso"><b>2 · Podar</b>Un precio α por hoja, elegido con validación cruzada.<small>Parte 3: menos varianza, sigue legible.</small></li>
+    <li class="flujo__paso"><b>3 · Bagging</b>Promediar árboles de muestras bootstrap.<small>Parte 5: menos varianza; se pierde la lectura.</small></li>
+    <li class="flujo__paso"><b>4 · Bosque</b>Sortear variables en cada corte.<small>Parte 6: árboles menos parecidos, promedio más útil.</small></li>
+    <li class="flujo__paso"><b>5 · Boosting</b>Árboles pequeños en serie, sobre los residuos.<small>Parte 7: baja también el sesgo; hay que elegir B.</small></li>
+  </ol>
+
+  <h3>Los mismos objetos en otras lecciones</h3>
+  <div class="tabla-desliza">
+  <table class="datos">
+    <thead><tr><th>En esta lección</th><th>Ya lo viste como…</th><th>Dónde</th></tr></thead>
+    <tbody>
+      <tr><td>RSS de las cajas</td><td>Mínimos cuadrados</td><td><a href="econometria-02.html#p1">Econometría, clase 2, parte 1</a></td></tr>
+      <tr><td>Un árbol que sobreajusta</td><td>Sesgo y varianza</td><td><a href="leccion-03.html">Lección 3</a></td></tr>
+      <tr><td>α por hoja</td><td>λ de Lasso</td><td><a href="leccion-03.html#p6">Lección 3, parte 6</a></td></tr>
+      <tr><td>Elegir α y B</td><td>Validación cruzada</td><td><a href="leccion-03.html#p4">Lección 3, parte 4</a></td></tr>
+      <tr><td>Muestras bootstrap</td><td>Bootstrap</td><td><a href="leccion-03.html#p5">Lección 3, parte 5</a></td></tr>
+      <tr><td>λ de boosting</td><td>Tamaño del paso del descenso de gradiente</td><td><a href="leccion-01.html">Lección 1</a></td></tr>
+      <tr><td>Error de un clasificador</td><td>Matriz de confusión, precisión, sensibilidad, ROC</td><td><a href="leccion-05.html">Lección 5</a></td></tr>
+      <tr><td>La interacción Years × Hits</td><td>Interacciones en una regresión</td><td><a href="econometria-02.html#p6">Econometría, clase 2, parte 6</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p><strong>Lo que viene.</strong> Según el sílabo, las clases del 12 y 13 de diciembre pasan a las redes neuronales y al aprendizaje no supervisado (k-medias y componentes principales). Las redes también aprenden de los errores, paso a paso, con el descenso de gradiente de la lección 1.</p>
+  <p><a href="mapa-ml.html">Ver el mapa conceptual del curso →</a></p>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 13: Ficha de repaso
+     Insumo:    todas las cajas «Recuerda» de la página
+     Resultado: una hoja de repaso imprimible
+     ============================================================ -->
+<section class="parte" id="ficha">
+<div class="contenedor ancho">
+  <p class="parte__num">Ficha de repaso</p>
+  <h2>Todo lo que debes recordar, en una sola vista</h2>
+  <p class="suave">Esta ficha copia todas las cajas «Recuerda» de la lección.</p>
+  <p><button class="boton" type="button" id="imprimir-ficha">Imprimir la ficha</button>
+     <button class="boton boton--hueco" type="button" id="borrar-avance" title="Borra los retos resueltos guardados en este navegador">Borrar mis respuestas</button></p>
+  <div class="ficha" id="ficha-contenido"></div>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 14: Glosario de símbolos
+     Insumo:    la notación de la clase ML3
+     Resultado: una tabla para consultar cualquier símbolo
+     ============================================================ -->
+<section class="parte" id="simbolos">
+<div class="contenedor">
+  <p class="parte__num">Consulta</p>
+  <h2>Glosario de símbolos</h2>
+  <div class="tabla-desliza"><table class="simbolos">
+    <thead><tr><th>Símbolo</th><th>Se lee</th><th>Qué significa</th></tr></thead>
+    <tbody>
+      <tr><td>\(R_j,\ J\)</td><td>«erre jota», «jota mayúscula»</td><td>Caja (región) \(j\) y número de cajas.</td></tr>
+      <tr><td>\(\hat y_{R_j}\)</td><td>«ye sombrero de erre jota»</td><td>Predicción de la caja: el promedio de sus casos.</td></tr>
+      <tr><td>\(j,\ s\)</td><td>«jota», «ese»</td><td>Variable de un corte y su punto de corte.</td></tr>
+      <tr><td>RSS</td><td>«suma de residuos al cuadrado»</td><td>\(\sum_i (y_i - \hat y_i)^2\).</td></tr>
+      <tr><td>\(T_0,\ T,\ |T|\)</td><td>«te cero», «te», «tamaño de te»</td><td>Árbol grande, subárbol y número de hojas.</td></tr>
+      <tr><td>\(\alpha\)</td><td>«alfa»</td><td>Precio por hoja en la poda.</td></tr>
+      <tr><td>\(\hat p_{mk}\)</td><td>«pe sombrero eme ka»</td><td>Proporción de la clase \(k\) en el nodo \(m\).</td></tr>
+      <tr><td>\(E,\ G,\ D\)</td><td>«e, ge, de»</td><td>Error de clasificación, índice de Gini y entropía.</td></tr>
+      <tr><td>\(B\)</td><td>«be mayúscula»</td><td>Número de árboles (de muestras bootstrap o de vueltas de boosting).</td></tr>
+      <tr><td>\(\hat f^{*b},\ \hat f_{\text{bag}}\)</td><td>«efe asterisco be», «efe bag»</td><td>Árbol de la muestra bootstrap \(b\) y su promedio.</td></tr>
+      <tr><td>OOB</td><td>«fuera de la bolsa»</td><td>Casos que una muestra bootstrap dejó fuera; sirven para medir el error.</td></tr>
+      <tr><td>\(\rho\)</td><td>«ro»</td><td>Correlación entre las predicciones de dos árboles.</td></tr>
+      <tr><td>\(p,\ m\)</td><td>«pe», «eme»</td><td>Variables disponibles y variables sorteadas en cada corte.</td></tr>
+      <tr><td>\(\lambda,\ d,\ r_i\)</td><td>«lambda», «de», «erre sub i»</td><td>Tasa de aprendizaje, cortes por árbol y residuo, en boosting.</td></tr>
+    </tbody>
+  </table></div>
+</div>
+</section>
+
+
+<!-- ============================================================
+     PROCESO 15: Créditos y autorías
+     Insumo:    todas las fuentes usadas en la lección
+     Resultado: quién hizo cada material y qué se tomó de cada uno
+     ============================================================ -->
+<section class="parte" id="creditos">
+<div class="contenedor">
+  <p class="parte__num">Créditos</p>
+  <h2>Créditos y autorías</h2>
+  <p>Esta página es un material de estudio. No reemplaza a la clase ni a sus lecturas: las explica con otras palabras, con ejemplos y con laboratorios. No reproduce las diapositivas; cita sus números para que las consultes.</p>
+
+  <h3>Material del curso: la base de esta lección</h3>
+  <ul class="lecturas">
+    <li><strong>Pavel Coronado Castellanos</strong>, profesor del curso «Introducción a Machine Learning para Ciencias Sociales», Diplomatura en Ciencia de Datos para las Ciencias Sociales y la Gestión Pública, Facultad de Ciencias Sociales, PUCP, 2026. Asistente del curso: Anderson Águila.</li>
+    <li>Coronado, P. (2026). <em>Árboles de Decisión</em> (diapositivas ML3, 6 de diciembre de 2026; 32 diapositivas). QLAB–PUCP. La secuencia de temas, los ejemplos de Hitters y Heart y la aplicación de Mullainathan y Spiess siguen estas diapositivas.</li>
+    <li>Coronado, P. (2026). <em>Machine Learning para las Ciencias Sociales: con aplicaciones en Python</em> (Material de Enseñanza n.º 16, versión 1.0). Departamento de Economía, PUCP. Cap. 5, «Árboles de decisión» (págs. 70–108), y apéndice B (AdaBoost, desde la pág. 204).</li>
+    <li>QLAB–PUCP. Sílabo del curso (2026): la práctica dirigida 2 anuncia «Lasso, Ridge y Árboles».</li>
+  </ul>
+
+  <h3>Lecturas y datos</h3>
+  <ul class="lecturas">
+    <li>James, G., Witten, D., Hastie, T., Tibshirani, R. y Taylor, J. (2023). <em>An Introduction to Statistical Learning with Applications in Python</em>. Springer. Cap. 8, «Tree-Based Methods» (págs. 331–366). Las diap. 2, 10 a 12, 15, 20, 22 y 25 reproducen sus figuras.</li>
+    <li>Mullainathan, S. y Spiess, J. (2017). Machine Learning: An Applied Econometric Approach. <em>Journal of Economic Perspectives</em>, 31(2), 87–106. Tabla 1 y tabla del apéndice, citadas en la parte 8.</li>
+    <li>Base <em>Hitters</em>: biblioteca StatLib, Universidad Carnegie Mellon (sesión de pósteres de la Sección de Gráficos de la American Statistical Association, 1988), distribuida con ISLP; es la misma de la práctica dirigida 2.</li>
+    <li>Base <em>Heart</em>: datos de la Cleveland Clinic Foundation (Detrano, R. y otros, 1989, International application of a new probability algorithm for the diagnosis of coronary artery disease, <em>American Journal of Cardiology</em>, 64(5), 304–310), en la versión del sitio del libro ISLR (<code>statlearning.com</code>).</li>
+  </ul>
+
+  <h3>Otras obras citadas</h3>
+  <ul class="lecturas">
+    <li>Breiman, L., Friedman, J., Olshen, R. y Stone, C. (1984). <em>Classification and Regression Trees</em>. Wadsworth.</li>
+    <li>Breiman, L. (1996). Bagging predictors. <em>Machine Learning</em>, 24(2), 123–140.</li>
+    <li>Breiman, L. (2001). Random forests. <em>Machine Learning</em>, 45(1), 5–32.</li>
+    <li>Condorcet, marqués de (1785). <em>Essai sur l'application de l'analyse à la probabilité des décisions rendues à la pluralité des voix</em>. París.</li>
+    <li>Freudenthal, H. (1973). <em>Mathematics as an Educational Task</em>. Reidel.</li>
+    <li>Freund, Y. y Schapire, R. (1997). A decision-theoretic generalization of on-line learning and an application to boosting. <em>Journal of Computer and System Sciences</em>, 55(1), 119–139.</li>
+    <li>Friedman, J. (2001). Greedy function approximation: a gradient boosting machine. <em>The Annals of Statistics</em>, 29(5), 1189–1232.</li>
+    <li>Galton, F. (1907). Vox populi. <em>Nature</em>, 75, 450–451.</li>
+    <li>Strobl, C., Boulesteix, A.-L., Zeileis, A. y Hothorn, T. (2007). Bias in random forest variable importance measures: illustrations, sources and a solution. <em>BMC Bioinformatics</em>, 8, 25.</li>
+    <li>Hastie, T., Tibshirani, R. y Friedman, J. (2009). <em>The Elements of Statistical Learning</em> (2.ª ed.). Springer. Sección 9.2.3 (el ejemplo de 800 casos del reto 4.2, pág. 309).</li>
+    <li>Herramientas: NumPy, pandas, SciPy y scikit-learn (Pedregosa y otros, 2011, <em>Journal of Machine Learning Research</em>, 12, 2825–2830).</li>
+  </ul>
+
+  <h3>Lo propio de esta página</h3>
+  <p>Son de Diego Sime y Claude Code: los 14 laboratorios y los retos, el tablero de ajedrez, los árboles en muestras bootstrap, las correlaciones entre árboles, la columna de ruido, la comparación en las 200 particiones de la lección 4, el jurado con correlación y las tablas de traducción. El script <code>fuente/datos_leccion_06.py</code> comprueba primero que reproduce el árbol de la diap. 2 (5,11, 6,00 y 6,74) y que el boosting del laboratorio da lo mismo que scikit-learn, y se detiene si algo no coincide. Los árboles podados, los bosques y el boosting usan scikit-learn 1.9; sus números no son los de las figuras de ISLP, hechas en R con otras particiones.</p>
+
+  <h3>Diseño y licencia</h3>
+  <p>El tema visual se inspira en la paleta y la tipografía editorial de <em>MIT Technology Review</em>, sin usar sus logotipos, fuentes comerciales ni contenidos; la página no tiene relación con la revista. Fórmulas: <a href="https://katex.org/">KaTeX</a> (licencia MIT). Gráficos: JavaScript propio. Texto, diseño, laboratorios y código: Diego Sime con Claude Code (Anthropic), diciembre de 2026. La licencia MIT del repositorio cubre solo el código y el texto propios; las diapositivas, el libro, las bases y las obras citadas pertenecen a sus autores.</p>
+</div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="contenedor">
+    <p>Aprendizaje de Machine Learning y econometría · Material de estudio basado en las clases del <strong>prof. Pavel Coronado Castellanos</strong> (Introducción a Machine Learning para Ciencias Sociales, PUCP, 2026). Texto en lenguaje simple, según el estándar ASD-STE100 adaptado al español.</p>
+    <p>Elaborado por Diego Sime con Claude Code · <a href="leccion-05.html">← Lección 5</a> · <a href="mapa-ml.html">Mapa conceptual</a> · <a href="#creditos">Créditos y autorías</a> · <a href="index.html">Volver al curso</a> · <a href="https://github.com/diegosimemirror/aprendizaje_ML">Código en GitHub</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
